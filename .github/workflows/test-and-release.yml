@@ -42,11 +42,13 @@ jobs:
     strategy:
       matrix:
         node-version: [22.x, 24.x, 26.x]
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         # macOS runners are often unavailable due to capacity constraints,
-        # so macOS is tested with a single Node.js version only
-        include:
-          - node-version: 24.x
+        # so macOS is tested with a single Node.js version (24.x) only
+        exclude:
+          - node-version: 22.x
+            os: macos-latest
+          - node-version: 26.x
             os: macos-latest
 
     steps:
