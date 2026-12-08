@@ -1,0 +1,9 @@
+{
+    "epson-esc-vp21 adapter settings": "Налаштування адаптера epson-esc-vp21",
+    "Options": "Параметри",
+    "Network address": "Мережева адреса",
+    "IP or hostname of your Epson projector": "IP-адреса або ім'я хоста вашого проектора Epson",
+    "Port number": "Номер порту",
+    "Poll interval": "Інтервал опитування",
+    "Device type": "Тип пристрою"
+}
