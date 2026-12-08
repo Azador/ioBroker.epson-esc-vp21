@@ -60,6 +60,12 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
+### **WORK IN PROGRESS**
+* (Azador) Requires admin >= 7.6.20
+* (Azador) Timers use the adapter's own setTimeout/clearTimeout
+* (Azador) Added Ukrainian translation and translated device type names in the admin UI
+* (Azador) Tests also run on Node.js 26, fixed repository checker findings
+
 ### 0.3.0 (2026-11-08)
 * (Azador) Requires Node.js >= 22 (Node.js 20 is end of life) and js-controller >= 7.2.2
 * (Azador) Updated dependencies

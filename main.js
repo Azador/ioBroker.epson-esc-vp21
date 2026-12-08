@@ -5,7 +5,7 @@
  */
 
 const utils = require("@iobroker/adapter-core");
-const Net = require("net");
+const Net = require("node:net");
 const { decodePower, enqueueCommand, extractReplies } = require("./lib/protocol");
 
 const projector_name = "projector";
@@ -108,11 +108,11 @@ class EpsonEscVp21 extends utils.Adapter {
         };
         this._reconnect_delay = this._timing.reconnect_min_delay;
 
-        /** @type {NodeJS.Timeout | null} */
+        /** @type {ioBroker.Timeout | null} */
         this._poll_timer = null;
-        /** @type {NodeJS.Timeout | null} */
+        /** @type {ioBroker.Timeout | null} */
         this._command_timer = null;
-        /** @type {NodeJS.Timeout | null} */
+        /** @type {ioBroker.Timeout | null} */
         this._reconnect_timer = null;
 
         this.on("ready", this.onReady.bind(this));
@@ -169,12 +169,12 @@ class EpsonEscVp21 extends utils.Adapter {
 
     startCommandTimer(ms) {
         this.clearCommandTimer();
-        this._command_timer = setTimeout(this.onCommandTimeout.bind(this), ms);
+        this._command_timer = this.setTimeout(this.onCommandTimeout.bind(this), ms) ?? null;
     }
 
     clearCommandTimer() {
         if (this._command_timer !== null) {
-            clearTimeout(this._command_timer);
+            this.clearTimeout(this._command_timer);
             this._command_timer = null;
         }
     }
@@ -205,7 +205,7 @@ class EpsonEscVp21 extends utils.Adapter {
 
     schedulePoll() {
         if (this._poll_timer === null && !this._unloading)
-            this._poll_timer = setTimeout(this.onPollTimer.bind(this), this.pollIntervalMs);
+            this._poll_timer = this.setTimeout(this.onPollTimer.bind(this), this.pollIntervalMs) ?? null;
     }
 
     onPollTimer() {
@@ -415,7 +415,7 @@ class EpsonEscVp21 extends utils.Adapter {
         this._rx = "";
         this.clearCommandTimer();
         if (this._poll_timer !== null) {
-            clearTimeout(this._poll_timer);
+            this.clearTimeout(this._poll_timer);
             this._poll_timer = null;
         }
 
@@ -425,7 +425,7 @@ class EpsonEscVp21 extends utils.Adapter {
         this.setState("info.connection", false, true);
         this.log.info(`Connection to projector closed, reconnecting in ${this._reconnect_delay / 1000} s`);
 
-        this._reconnect_timer = setTimeout(this.connectToDevice.bind(this), this._reconnect_delay);
+        this._reconnect_timer = this.setTimeout(this.connectToDevice.bind(this), this._reconnect_delay) ?? null;
         this._reconnect_delay = Math.min(this._reconnect_delay * 2, this._timing.reconnect_max_delay);
     }
 
@@ -504,7 +504,7 @@ class EpsonEscVp21 extends utils.Adapter {
 
             for (const t of [this._poll_timer, this._command_timer, this._reconnect_timer]) {
                 if (t !== null)
-                    clearTimeout(t);
+                    this.clearTimeout(t);
             }
             this._poll_timer = this._command_timer = this._reconnect_timer = null;
 

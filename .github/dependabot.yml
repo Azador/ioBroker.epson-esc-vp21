@@ -16,3 +16,17 @@ updates:
     # Remove this rule when the minimum Node.js version is raised.
     - dependency-name: "@types/node"
       update-types: ["version-update:semver-major"]
+  cooldown:
+    default-days: 7
+
+- package-ecosystem: github-actions
+  directory: "/"
+  schedule:
+    interval: monthly
+    time: "04:00"
+    timezone: Europe/Berlin
+  open-pull-requests-limit: 20
+  assignees:
+  - Azador
+  cooldown:
+    default-days: 7

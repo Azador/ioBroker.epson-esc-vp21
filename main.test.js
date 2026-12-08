@@ -6,8 +6,8 @@
  */
 
 const { expect } = require("chai");
-const EventEmitter = require("events");
-const net = require("net");
+const EventEmitter = require("node:events");
+const net = require("node:net");
 const proxyquire = require("proxyquire");
 
 const { decodePower, isQuery, commandTag, enqueueCommand, extractReplies } = require("./lib/protocol");
@@ -114,6 +114,8 @@ class FakeAdapter extends EventEmitter {
     async setStateAsync(id, val) { this.states[id] = val; }
     async extendObjectAsync(id, obj) { this.objects[id] = obj; }
     subscribeStates() { /* not needed */ }
+    setTimeout(cb, ms, ...args) { return setTimeout(cb, ms, ...args); }
+    clearTimeout(timer) { clearTimeout(timer); }
 }
 
 const createAdapter = proxyquire("./main", {
