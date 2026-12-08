@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "epson-esc-vp21",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "news": {
+      "0.3.1": {
+        "en": "Requires admin >= 7.6.20\nTimers use the adapter's own setTimeout/clearTimeout\nAdded Ukrainian translation and translated device type names in the admin UI\nTests also run on Node.js 26, fixed repository checker findings",
+        "de": "Benötigt Admin >= 7.6.20\nTimer nutzen setTimeout/clearTimeout des Adapters\nUkrainisch und Gerätenamen im Admin-UI hinzugefügt\nTests laufen auch auf Node.js 26, Repository-Checker-Fehler behoben",
+        "ru": "Требуется администратор >= 7.6.20\nТаймеры используют собственный адаптер setTimeout/clearTimeout\nДобавлен перевод на украинский язык и переведенные названия типов устройств в интерфейсе администратора\nТесты также проводятся на Node.js 26, исправлены результаты проверки репозитория",
+        "pt": "Requer admin >= 7.6.20\nOs timers usam o setTimeout/clearTimeout do adaptador\nAdicionou tradução ucraniana e nomes de dispositivos na interface do admin\nTestes também rodam no Node.js 26, com achados fixos",
+        "nl": "Beheerder vereist >= 7.6.20\nTimers gebruiken de eigen setTimeout/ClearTimeOut van de adapter\nOekraïense vertalingen en vertaalde apparaattypenamen toegevoegd in de beheerinterface\nDe tests worden ook uitgevoerd op Node.js 26. De bevindingen van de repository-checker zijn opgelost",
+        "fr": "Exige admin >= 7.6.20\nLes timers utilisent le setTimeout/ClearTimeout de l'adaptateur\nAjout d'une traduction en ukrainien et de noms d'appareils traduits dans l'interface d'administration\nDes tests ont également été effectués sur Node.js 26 et ont été corrigés",
+        "it": "Richiede admin == 7.6.20\nI timer usano setTimeout/ClearTimeout dell'adattatore\nAggiunti la traduzione in ucraino e i nomi dei dispositivi nell'admin UI\nTest eseguiti anche su Node.js 26, risultati corretti",
+        "es": "Requiere admin >= 7.6.20\nLos temporizadores usan SetTimeout/ClearTimeout del adaptador\nAñadió la traducción al ucraniano y los nombres de los tipos de dispositivos en la UI de administrador\nTambién se hacen pruebas en Node.js 26, se corrigió el comprobador de repositorios",
+        "pl": "Wymaga administratora >= 7.6.20\nTimery używają własnego adaptera SetTimeout/ClearTimeout\nDodano tłumaczenie ukraińskie i przetłumaczone nazwy typów urządzeń w interfejsie administratora\nTesty są również uruchamiane na Node.js 26, poprawiono wyniki sprawdzania repozytorium",
+        "uk": "Потрібен адміністратор >= 7.6.20\nТаймери використовують власний набір адаптера Timeout/clearTimeOut\nДодано український переклад та перекладені назви типів пристроїв в інтерфейсі адміністратора\nТести також виконуються на Node.js 26, виправлені результати перевірки сховища",
+        "zh-cn": "需要管理员 >= 7.6.20\n计时器使用适配器自己的 setTimeout/clearTimeOut\n在管理员界面中添加了乌克兰语翻译和翻译后的设备类型名称\n测试还在 Node.js 26 上运行，修复了存储库检查器的发现"
+      },
       "0.3.0": {
         "en": "Requires Node.js >= 22 (Node.js 20 is end of life) and js-controller >= 7.2.2\nUpdated dependencies\nAdded tier and licenseInformation to io-package.json",
         "de": "Benötigt Node.js >= 22 (Node.js 20 ist ausgelaufen) und js-controller >= 7.2.2\nNeue Abhängigkeiten\nStufe und Lizenzdaten zu io-package.json hinzugefügt",

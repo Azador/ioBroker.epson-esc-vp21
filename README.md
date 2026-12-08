@@ -60,7 +60,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
-### **WORK IN PROGRESS**
+### 0.3.1 (2026-12-08)
 * (Azador) Requires admin >= 7.6.20
 * (Azador) Timers use the adapter's own setTimeout/clearTimeout
 * (Azador) Added Ukrainian translation and translated device type names in the admin UI
