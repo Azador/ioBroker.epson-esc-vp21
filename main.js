@@ -10,6 +10,12 @@ const { decodePower, enqueueCommand, extractReplies } = require('./lib/protocol'
 
 const projector_name = 'projector';
 
+// States whose ID was changed: old ID -> new ID (below projector_name)
+const RENAMED_STATES = { ht_soft_focus_detail: 'hr_soft_focus_detail' };
+
+// Wrong translations of the instance object names shipped up to version 0.3.3
+const WRONG_NAME_TRANSLATIONS = ['项目', 'Vertaling:', '奇怪州'];
+
 // ESC/VP.net handshake: request sent by us and the expected "OK" (status 0x20) reply
 const HANDSHAKE_REQUEST = Buffer.from([
     0x45, 0x53, 0x43, 0x2f, 0x56, 0x50, 0x2e, 0x6e, 0x65, 0x74, 0x10, 0x03, 0x00, 0x00, 0x00, 0x00,
@@ -377,7 +383,7 @@ const device_states = [
     },
     {
         tag: 'SHRS',
-        id: 'ht_soft_focus_detail',
+        id: 'hr_soft_focus_detail',
         name: 'High resolution: Soft focus detail',
         poll_off: false,
         dev_type: ['EHLS12000'],
@@ -817,6 +823,46 @@ class EpsonEscVp21 extends utils.Adapter {
     /**
      * Is called when databases are connected and adapter received configuration.
      */
+    /**
+     * Cleans up objects created by older adapter versions
+     */
+    async migrateObjects() {
+        // js-controller keeps the names of existing instance objects on upgrade, so wrong
+        // translations have to be replaced here. Names changed by the user are left alone.
+        const instance_objects = require('./io-package.json').instanceObjects;
+        for (const id of [projector_name, `${projector_name}.state`]) {
+            const obj = await this.getObjectAsync(id);
+            const name = obj?.common?.name;
+            if (
+                name &&
+                typeof name === 'object' &&
+                Object.values(name).some(n => WRONG_NAME_TRANSLATIONS.includes(n))
+            ) {
+                const new_name = instance_objects.find(o => o._id === id)?.common.name;
+                if (new_name) {
+                    this.log.info(`Correcting the translated names of object ${id}`);
+                    await this.extendObjectAsync(id, { common: { name: new_name } });
+                }
+            }
+        }
+
+        for (const [old_id, new_id] of Object.entries(RENAMED_STATES)) {
+            const id = `${projector_name}.${old_id}`;
+            const obj = await this.getObjectAsync(id);
+            if (!obj) {
+                continue;
+            }
+            if (obj.common?.custom && Object.keys(obj.common.custom).length > 0) {
+                this.log.warn(
+                    `State ${id} was renamed to ${projector_name}.${new_id}. The old state has custom settings (e.g. history) and is kept, please move them to the new state and delete the old one.`,
+                );
+            } else {
+                this.log.info(`Deleting state ${id}, it was renamed to ${projector_name}.${new_id}`);
+                await this.delObjectAsync(id);
+            }
+        }
+    }
+
     async onReady() {
         // Reset the connection indicator during startup
         await this.setStateAsync('info.connection', false, true);
@@ -825,6 +871,8 @@ class EpsonEscVp21 extends utils.Adapter {
         this.log.debug(
             `config net_address: ${this.config.net_address}, port_number: ${this.config.port_number}, poll_interval: ${this.config.poll_interval}`,
         );
+
+        await this.migrateObjects();
 
         // extendObject also updates objects created by older adapter versions
         await this.extendObjectAsync(projector_name, {

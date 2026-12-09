@@ -60,6 +60,10 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
+### **WORK IN PROGRESS**
+* (Azador) **Breaking:** State `projector.ht_soft_focus_detail` (EH-LS12000 only) renamed to `projector.hr_soft_focus_detail`; the old state is deleted unless it has custom settings (e.g. history)
+* (Azador) Fixed Dutch and Chinese names of the projector objects, also on existing installations
+
 ### 0.3.3 (2026-12-09)
 * (Azador) Network address, port and poll interval are validated on start; the adapter does not connect with an invalid configuration
 * (Azador) Default network address is empty instead of "Beamer"

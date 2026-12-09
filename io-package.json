@@ -218,17 +218,17 @@
       "type": "device",
       "common": {
         "name": {
-          "en": "projector",
+          "en": "Projector",
           "de": "Projektor",
-          "ru": "проектор",
-          "pt": "projetor",
-          "nl": "projector",
-          "fr": "projecteur",
-          "it": "proiettore",
-          "es": "proyector",
-          "pl": "projektor",
+          "ru": "Проектор",
+          "pt": "Projetor",
+          "nl": "Projector",
+          "fr": "Projecteur",
+          "it": "Proiettore",
+          "es": "Proyector",
+          "pl": "Projektor",
           "uk": "Проєктор",
-          "zh-cn": "项目"
+          "zh-cn": "投影仪"
         }
       },
       "native": {}
@@ -242,13 +242,13 @@
           "de": "Schaltzustand",
           "ru": "Состояние переключателя",
           "pt": "Estado de comutação",
-          "nl": "Vertaling:",
+          "nl": "Schakeltoestand",
           "fr": "État de commutation",
           "it": "Stato di commutazione",
           "es": "Estado de conmutación",
           "pl": "Stan przełącznika",
           "uk": "Стан перемикача",
-          "zh-cn": "奇怪州"
+          "zh-cn": "开关状态"
         },
         "type": "boolean",
         "role": "switch.power",
