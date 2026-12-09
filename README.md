@@ -65,6 +65,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
 * (Azador) Default network address is empty instead of "Beamer"
 * (Azador) Translated names of the projector objects are no longer overwritten on start
 * (Azador) Fixed Polish name of projector.state, removed unused translation, port 65535 allowed in the admin UI
+* (Azador) New adapter icon (own drawing instead of a product photo)
 
 ### 0.3.2 (2026-12-09)
 * (Azador) Added Ukrainian names for the instance objects
