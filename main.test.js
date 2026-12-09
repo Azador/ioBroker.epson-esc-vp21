@@ -441,4 +441,42 @@ describe('adapter with simulated projector', function () {
         expect(projector.connections).to.equal(1);
         adapter = null;
     });
+    for (const [what, config, message] of [
+        ['an empty network address', { net_address: ' ' }, 'No network address configured'],
+        ['a port number out of range', { port_number: 70000 }, 'Invalid port number 70000'],
+        ['a non-numeric port number', { port_number: 'abc' }, 'Invalid port number "abc"'],
+    ]) {
+        it(`does not connect with ${what}`, async () => {
+            await projector.listen();
+            adapter = createAdapter({});
+            Object.assign(adapter.config, config);
+            adapter.emit('ready');
+            await waitFor(() => adapter.logs.some(l => l.startsWith('error') && l.includes(message)));
+            await new Promise(r => setTimeout(r, 100));
+            expect(projector.connections).to.equal(0);
+            expect(adapter.states['info.connection']).to.equal(false);
+        });
+    }
+
+    it('uses the default poll interval for invalid values', async () => {
+        await start();
+        for (const val of [0, -5, 'abc', 3601, 1e10]) {
+            adapter.config.poll_interval = val;
+            expect(adapter.pollIntervalMs, String(val)).to.equal(60000);
+        }
+        adapter.config.poll_interval = 3600;
+        expect(adapter.pollIntervalMs).to.equal(3600000);
+        expect(adapter.checkConfig()).to.equal(true);
+        adapter.config.poll_interval = 1e10;
+        expect(adapter.checkConfig()).to.equal(true); // only a warning, the adapter still works
+        expect(
+            adapter.logs.some(l => l.startsWith('warn') && l.includes('Invalid poll interval 10000000000')),
+        ).to.equal(true);
+    });
+
+    it('does not overwrite the translated names of the instance objects', async () => {
+        await start();
+        expect(adapter.objects['projector'].common).to.not.have.property('name');
+        expect(adapter.objects['projector.state'].common).to.not.have.property('name');
+    });
 });
