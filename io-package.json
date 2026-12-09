@@ -169,6 +169,7 @@
           "it": "Informazioni",
           "es": "Información",
           "pl": "Informacja",
+          "uk": "Інформація",
           "zh-cn": "信息"
         }
       },
@@ -189,6 +190,7 @@
           "it": "Dispositivo o servizio collegato",
           "es": "Dispositivo o servicio conectado",
           "pl": "Urządzenie lub usługa połączone",
+          "uk": "Пристрій або сервіс підключено",
           "zh-cn": "设备或服务已连接"
         },
         "type": "boolean",
@@ -212,6 +214,7 @@
           "it": "proiettore",
           "es": "proyector",
           "pl": "projektor",
+          "uk": "Проєктор",
           "zh-cn": "项目"
         }
       },
@@ -224,13 +227,14 @@
         "name": {
           "en": "Switch state",
           "de": "Schaltzustand",
-          "ru": "Switch состояние",
+          "ru": "Состояние переключателя",
           "pt": "Estado de comutação",
           "nl": "Vertaling:",
           "fr": "État de commutation",
           "it": "Stato di commutazione",
           "es": "Estado de conmutación",
           "pl": "Switch state",
+          "uk": "Стан перемикача",
           "zh-cn": "奇怪州"
         },
         "type": "boolean",

@@ -60,6 +60,11 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
+### **WORK IN PROGRESS**
+* (Azador) Added Ukrainian names for the instance objects
+* (Azador) Older changelog entries moved to CHANGELOG_OLD.md
+* (Azador) Switched to @iobroker/eslint-config and its code formatting
+
 ### 0.3.1 (2026-12-08)
 * (Azador) Requires admin >= 7.6.20
 * (Azador) Timers use the adapter's own setTimeout/clearTimeout
@@ -97,12 +102,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
 * (Azador) Removed problem with test:integration
 * (Azador) Added new projector Epson EH-LS12000 and objects zoom and focus for this projector
 
-### 0.1.1 (2022-06-09)
-* (Azador) npm integration
-* (Azador) Changed to Admin 5 configuration
-
-### 0.1.0 (2022-04-12)
-* (Azador) Initial Release
+Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 ## License
 MIT License
