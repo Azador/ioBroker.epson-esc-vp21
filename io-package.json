@@ -5,7 +5,7 @@
     "news": {
       "0.3.2": {
         "en": "Added Ukrainian names for the instance objects\nOlder changelog entries moved to CHANGELOG_OLD.md\nSwitched to @iobroker/eslint-config and its code formatting",
-        "de": "Ukrainische Namen für Instanzobjekte hinzugefügt\nÄltere Changelog-Einträge nach CHANGELOG_OLD.md\nWechselte zu @iobroker /eslint-config und Codeformat",
+        "de": "Ukrainische Namen für die Instanzobjekte hinzugefügt\nÄltere Changelog-Einträge nach CHANGELOG_OLD.md verschoben\nUmstieg auf @iobroker/eslint-config und dessen Code-Formatierung",
         "ru": "Добавлены украинские имена для объектов экземпляра\nСтарые записи в журнале изменений перенесены на Changelog_old.md\nПерешел на @iobroker /eslint-config и его форматирование кода",
         "pt": "Adição de nomes ucranianos aos objetos\nEntradas antigas movidas para CHANGELOG_OLD.md\nMudou para @iobroker /eslint-config e seu código",
         "nl": "Oekraïense namen toegevoegd voor de instantieobjecten\nOudere changelog-items zijn verplaatst naar Changelog_old.md\nOvergeschakeld naar @iobroker /eslint-config en de bijbehorende code-opmaak",
@@ -161,7 +161,7 @@
     ]
   },
   "native": {
-    "net_address": "Beamer",
+    "net_address": "",
     "port_number": 3629,
     "poll_interval": 60,
     "device_type": "generic"
@@ -246,7 +246,7 @@
           "fr": "État de commutation",
           "it": "Stato di commutazione",
           "es": "Estado de conmutación",
-          "pl": "Switch state",
+          "pl": "Stan przełącznika",
           "uk": "Стан перемикача",
           "zh-cn": "奇怪州"
         },

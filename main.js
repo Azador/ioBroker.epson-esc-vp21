@@ -26,6 +26,7 @@ const RECONNECT_MIN_DELAY_MS = 5000;
 const RECONNECT_MAX_DELAY_MS = 300000;
 const MAX_RX_BUFFER = 65536;
 const DEFAULT_POLL_INTERVAL_S = 60;
+const MAX_POLL_INTERVAL_S = 3600; // same limit as in the admin UI, far below the maximum timer delay
 
 const device_states = [
     {
@@ -400,6 +401,14 @@ const device_states = [
     },
 ];
 
+/**
+ * @param {number} s poll interval in seconds
+ * @returns {boolean} true if the interval can be used for the poll timer
+ */
+function isValidPollInterval(s) {
+    return Number.isFinite(s) && s >= 1 && s <= MAX_POLL_INTERVAL_S;
+}
+
 class EpsonEscVp21 extends utils.Adapter {
     /**
      * @param {Partial<utils.AdapterOptions>} [options] adapter options
@@ -445,7 +454,36 @@ class EpsonEscVp21 extends utils.Adapter {
 
     get pollIntervalMs() {
         const s = Number(this.config.poll_interval);
-        return (Number.isFinite(s) && s >= 1 ? s : DEFAULT_POLL_INTERVAL_S) * 1000;
+        return (isValidPollInterval(s) ? s : DEFAULT_POLL_INTERVAL_S) * 1000;
+    }
+
+    /**
+     * Checks the configuration and logs every problem.
+     *
+     * @returns {boolean} false if the adapter cannot connect with this configuration
+     */
+    checkConfig() {
+        if (!isValidPollInterval(Number(this.config.poll_interval))) {
+            this.log.warn(
+                `Invalid poll interval ${JSON.stringify(this.config.poll_interval)} (allowed: 1 - ${MAX_POLL_INTERVAL_S} s), using ${DEFAULT_POLL_INTERVAL_S} s`,
+            );
+        }
+
+        let ok = true;
+        if (typeof this.config.net_address !== 'string' || this.config.net_address.trim() === '') {
+            this.log.error(
+                'No network address configured, please enter the address of the projector in the adapter settings',
+            );
+            ok = false;
+        }
+        const port = Number(this.config.port_number);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) {
+            this.log.error(
+                `Invalid port number ${JSON.stringify(this.config.port_number)} (allowed: 1 - 65535), please check the adapter settings`,
+            );
+            ok = false;
+        }
+        return ok;
     }
 
     hasDevType(dev_type) {
@@ -712,8 +750,8 @@ class EpsonEscVp21 extends utils.Adapter {
             return;
         }
 
-        const port = this.config.port_number;
-        const host = this.config.net_address;
+        const port = Number(this.config.port_number);
+        const host = this.config.net_address.trim();
         this.log.info(`Connecting to ${host}:${port}`);
 
         this._rx = '';
@@ -791,16 +829,15 @@ class EpsonEscVp21 extends utils.Adapter {
         // extendObject also updates objects created by older adapter versions
         await this.extendObjectAsync(projector_name, {
             type: 'device',
-            common: {
-                name: 'Projector',
-            },
+            // common.name is defined (translated) in io-package.json, do not overwrite it here
+            common: {},
             native: {},
         });
 
         await this.extendObjectAsync(`${projector_name}.state`, {
             type: 'state',
+            // common.name is defined (translated) in io-package.json, do not overwrite it here
             common: {
-                name: 'Switch state',
                 type: 'boolean',
                 role: 'switch.power',
                 read: true,
@@ -840,7 +877,9 @@ class EpsonEscVp21 extends utils.Adapter {
             }
         }
 
-        this.connectToDevice();
+        if (this.checkConfig()) {
+            this.connectToDevice();
+        }
     }
 
     /**

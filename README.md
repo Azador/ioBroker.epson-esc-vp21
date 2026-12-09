@@ -19,7 +19,7 @@ If the connection is lost, the adapter reconnects automatically.
 
 | Option          | Default  | Description                                                                 |
 |-----------------|----------|-----------------------------------------------------------------------------|
-| Network address | `Beamer` | IP address or hostname of the projector                                     |
+| Network address | (empty)  | IP address or hostname of the projector (required)                          |
 | Port number     | `3629`   | TCP port of the ESC/VP.net interface                                        |
 | Poll interval   | `60`     | Seconds between two polls of all values (normally not critical, see above)  |
 | Device type     | Generic  | Selects additional data points that only exist on some projectors           |
@@ -60,6 +60,12 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
+### **WORK IN PROGRESS**
+* (Azador) Network address, port and poll interval are validated on start; the adapter does not connect with an invalid configuration
+* (Azador) Default network address is empty instead of "Beamer"
+* (Azador) Translated names of the projector objects are no longer overwritten on start
+* (Azador) Fixed Polish name of projector.state, removed unused translation, port 65535 allowed in the admin UI
+
 ### 0.3.2 (2026-12-09)
 * (Azador) Added Ukrainian names for the instance objects
 * (Azador) Older changelog entries moved to CHANGELOG_OLD.md
