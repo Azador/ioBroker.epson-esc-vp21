@@ -63,6 +63,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
 ### **WORK IN PROGRESS**
 * (Azador) Added Ukrainian names for the instance objects
 * (Azador) Older changelog entries moved to CHANGELOG_OLD.md
+* (Azador) Switched to @iobroker/eslint-config and its code formatting
 
 ### 0.3.1 (2026-12-08)
 * (Azador) Requires admin >= 7.6.20

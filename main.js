@@ -402,7 +402,7 @@ const device_states = [
 
 class EpsonEscVp21 extends utils.Adapter {
     /**
-     * @param {Partial<utils.AdapterOptions>} [options]
+     * @param {Partial<utils.AdapterOptions>} [options] adapter options
      */
     constructor(options) {
         super({
@@ -460,7 +460,7 @@ class EpsonEscVp21 extends utils.Adapter {
      * set command for the same tag and is placed before the queued queries, so user actions
      * are not delayed by a running poll.
      *
-     * @param {string} cmd
+     * @param {string} cmd command including the terminating "\r"
      */
     addCommand(cmd) {
         this._pending_commands = enqueueCommand(this._pending_commands, cmd);
@@ -632,7 +632,7 @@ class EpsonEscVp21 extends utils.Adapter {
     /**
      * Handles one line received from the projector (without the terminating "\r").
      *
-     * @param {string} line
+     * @param {string} line received line
      */
     gotLine(line) {
         if (this._process_command === null && !line.startsWith('IMEVENT')) {
@@ -651,7 +651,7 @@ class EpsonEscVp21 extends utils.Adapter {
      * Collects received data and processes complete replies. TCP may split or merge replies
      * arbitrarily, so nothing is processed before it is complete.
      *
-     * @param {Buffer} data
+     * @param {Buffer} data data received from the socket
      */
     readFromDevice(data) {
         this._rx += data.toString('latin1');
@@ -846,7 +846,7 @@ class EpsonEscVp21 extends utils.Adapter {
     /**
      * Is called when adapter shuts down - callback has to be called under any circumstances!
      *
-     * @param {() => void} callback
+     * @param {() => void} callback has to be called when cleanup is done
      */
     onUnload(callback) {
         try {
@@ -875,7 +875,7 @@ class EpsonEscVp21 extends utils.Adapter {
      * Converts a value written by the user into the parameter for the projector command.
      *
      * @param {typeof device_states[number]} s entry of device_states
-     * @param {ioBroker.StateValue} val
+     * @param {ioBroker.StateValue} val value written by the user
      * @returns {string | null} null if the value is invalid
      */
     toProjectorValue(s, val) {
@@ -905,8 +905,8 @@ class EpsonEscVp21 extends utils.Adapter {
     /**
      * Is called if a subscribed state changes
      *
-     * @param {string} id
-     * @param {ioBroker.State | null | undefined} state
+     * @param {string} id full state id including the namespace
+     * @param {ioBroker.State | null | undefined} state new state, null or undefined if it was deleted
      */
     onStateChange(id, state) {
         id = id.substring(this.namespace.length + 1);
@@ -958,7 +958,7 @@ class EpsonEscVp21 extends utils.Adapter {
 if (require.main !== module) {
     // Export the constructor in compact mode
     /**
-     * @param {Partial<utils.AdapterOptions>} [options]
+     * @param {Partial<utils.AdapterOptions>} [options] adapter options
      */
     module.exports = options => new EpsonEscVp21(options);
 } else {

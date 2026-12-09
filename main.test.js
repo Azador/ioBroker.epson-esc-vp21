@@ -112,7 +112,7 @@ describe('protocol helpers', () => {
 // -------------------------------------------------------------------------------- adapter
 
 /**
- * Minimal stand-in for utils.Adapter from @iobroker/adapter-core
+ * Minimal stand-in for utils.Adapter from `@iobroker/adapter-core`
  */
 class FakeAdapter extends EventEmitter {
     constructor(options) {
@@ -255,8 +255,8 @@ class FakeProjector {
 }
 
 /**
- * @param {() => boolean} cond
- * @param {number} [timeout]
+ * @param {() => boolean} cond condition to wait for
+ * @param {number} [timeout] maximum time to wait in ms
  */
 async function waitFor(cond, timeout = 3000) {
     const start = Date.now();
