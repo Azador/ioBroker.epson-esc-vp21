@@ -60,7 +60,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
-### **WORK IN PROGRESS**
+### 0.3.3 (2026-12-09)
 * (Azador) Network address, port and poll interval are validated on start; the adapter does not connect with an invalid configuration
 * (Azador) Default network address is empty instead of "Beamer"
 * (Azador) Translated names of the projector objects are no longer overwritten on start
@@ -97,12 +97,6 @@ Values that the projector does not support are set to `null` (numbers, switches)
 * (Azador) Invalid or out-of-range values are no longer sent to the projector
 * (Azador) Removed old materialize admin files
 * (Azador) Documented configuration and states in the README
-
-### 0.1.6 (2022-11-04)
-* (Azador) Cleanup of change log.
-* (Azador) Cleanup of README.
-* (Azador) Added further support for Epson EH-LS12000.
-* (Azador) Some bug fixes.
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

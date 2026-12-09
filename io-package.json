@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "epson-esc-vp21",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "news": {
+      "0.3.3": {
+        "en": "Network address, port and poll interval are validated on start; the adapter does not connect with an invalid configuration\nDefault network address is empty instead of \"Beamer\"\nTranslated names of the projector objects are no longer overwritten on start\nFixed Polish name of projector.state, removed unused translation, port 65535 allowed in the admin UI\nNew adapter icon (own drawing instead of a product photo)",
+        "de": "Netzwerkadresse, Port und Abfrageintervall werden beim Start geprüft; der Adapter hat keine gültige Konfiguration\nStandard-Netzadresse ist leer statt „Beamer“\nÜbersetzte Namen der Projektobjekte werden beim Start nicht mehr überschrieben\nPolnischer Name von projector.state behoben, unbenutzte Übersetzung entfernt, Port 65535 im Admin-UI erlaubt\nNeues Adaptersymbol (eigenes Bild statt Produktfoto)",
+        "ru": "Сетевой адрес, порт и интервал опроса проверяются при запуске; адаптер не подключается с неправильной конфигурацией\nСетевой адрес по умолчанию пуст вместо «Beamer»\nПереведенные имена объектов проектора больше не перезаписываются при запуске\nИсправлено польское имя projector.state, удален неиспользуемый перевод, порт 65535 разрешен в пользовательском интерфейсе администратора\nНовый значок адаптера (собственный рисунок вместо фотографии продукта)",
+        "pt": "Endereço de rede, porta e intervalo de pesquisa são validados no início; o adaptador não se conecta\nO endereço de rede padrão é vazio em vez de “Beamer”\nOs nomes traduzidos dos objetos do projetor não são mais sobrescritos\nNome polonês fixo de projector.state, tradução não usada, porta 65535 permitida na IU admin\nNovo ícone de adaptador (desenho em vez de foto)",
+        "nl": "Het netwerkadres, de poort en het poll-interval worden bij het opstarten gevalideerd; de adapter maakt geen verbinding met een ongeldige configuratie\nHet standaardnetwerkadres is leeg in plaats van „Beamer”\nDe vertaalde namen van de projectorobjecten worden bij het starten niet langer overschreven\nDe Poolse naam van projector.state is opgelost, ongebruikte vertaling verwijderd, poort 65535 is toegestaan in de beheerinterface\nNieuw adapterpictogram (eigen tekening in plaats van een productfoto)",
+        "fr": "L'adresse réseau, le port et l'intervalle d'interrogation sont validés au démarrage ; la configuration de l'adaptateur n'est pas valide\nL'adresse réseau par défaut est vide au lieu de « Beamer »\nLes noms traduits des objets du projecteur ne sont plus remplacés au démarrage\nNom polonais fixe de projector.state, traduction non utilisée supprimée, port 65535 autorisé dans l'interface d'administration\nIcône du nouvel adaptateur (dessin au lieu de la photo du produit)",
+        "it": "Indirizzo di rete, porta e intervallo di polling convalidati all'avvio; l'adattatore non è valido\nL'indirizzo di rete predefinito è vuoto e non «Beamer»\nI nomi tradotti dei proiettori non vengono più sovrascritti all'avvio\nNome polacco fisso di projector.state, traduzione rimossa, porta 65535 consentita\nNuova icona adattatore (disegno e non foto del prodotto)",
+        "es": "La dirección de red, el puerto y el intervalo de sondeo se validan al inicio; el adaptador no se conecta con una configuración no válida\nLa dirección de red por defecto está vacía en lugar de «Beamer»\nLos nombres traducidos de los objetos del proyector ya no se sobrescriben al inicio\nSe corrigió el nombre polaco de projector.state, se quitó la traducción sin usar y se permitió el puerto 65535 en la UI\nNuevo icono de adaptador (dibujo propio, no foto del producto)",
+        "pl": "Adres sieciowy, port i interwał sondażu są sprawdzane przy starcie; adapter nie łączy się z nieprawidłową konfiguracją\nDomyślny adres sieciowy jest pusty zamiast „Beamer”\nPrzetłumaczone nazwy obiektów projektora nie są już nadpisywane na początku\nPoprawiono polską nazwę projector.state, usunięto nieużywane tłumaczenie, port 65535 dozwolony w interfejsie administratora\nNowa ikona adaptera (własny rysunek zamiast zdjęcia produktu)",
+        "uk": "Мережева адреса, порт і інтервал опитування перевіряються при запуску; адаптер не підключається з недійсною конфігурацією\nМережева адреса за замовчуванням порожня замість «Beamer»\nПерекладені назви об'єктів проектора більше не перезаписуються при запуску\nВиправлена польська назва projector.state, видалений невикористаний переклад, порт 65535 дозволений в інтерфейсі адміністратора\nНовий значок адаптера (власний малюнок замість фото продукту)",
+        "zh-cn": "网络地址、端口和轮询间隔在启动时进行验证；适配器未使用无效的配置进行连接\n默认网络地址为空，而不是 “Beamer”\n投影机对象的翻译名称在启动时不再被覆盖\n修复了 projector.state 的波兰语名称，删除了未使用的翻译，管理员界面允许端口 65535\n新的适配器图标（自己的绘图而不是产品照片）"
+      },
       "0.3.2": {
         "en": "Added Ukrainian names for the instance objects\nOlder changelog entries moved to CHANGELOG_OLD.md\nSwitched to @iobroker/eslint-config and its code formatting",
         "de": "Ukrainische Namen für die Instanzobjekte hinzugefügt\nÄltere Changelog-Einträge nach CHANGELOG_OLD.md verschoben\nUmstieg auf @iobroker/eslint-config und dessen Code-Formatierung",
@@ -80,19 +93,6 @@
         "pl": "Testowanie procesu premierowego",
         "uk": "Тестування процесу випуску",
         "zh-cn": "试验释放过程"
-      },
-      "0.1.1": {
-        "en": "npm integration\nChanged to Admin 5 configuration",
-        "de": "integration\nGeändert auf Admin 5 Konfiguration",
-        "ru": "интеграция npm\nИзменено в настройки Admin 5",
-        "pt": "integração\nAlterado na configuração Admin 5",
-        "nl": "npm integratie\nVerandering van administratie 5 configu",
-        "fr": "npm integration\nModification de la configuration Admin 5",
-        "it": "npm integrazione\nModificata alla configurazione Admin 5",
-        "es": "npm integración\nCambio en la configuración Admin 5",
-        "pl": "integracja\nPrzemianowany na Admin 5",
-        "uk": "Інтеграція з npm\nПереведено на конфігурацію Admin 5",
-        "zh-cn": "合并\nB. 修改第5类组合"
       }
     },
     "titleLang": {

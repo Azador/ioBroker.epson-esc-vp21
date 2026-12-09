@@ -1,4 +1,10 @@
 # Older changes
+## 0.1.6 (2022-11-04)
+* (Azador) Cleanup of change log.
+* (Azador) Cleanup of README.
+* (Azador) Added further support for Epson EH-LS12000.
+* (Azador) Some bug fixes.
+
 ## 0.1.5 (2022-10-30)
 * (Azador) Added release script plugins for iobroker and license
 * (Azador) Removed problem with test:integration
