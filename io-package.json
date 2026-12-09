@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "epson-esc-vp21",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "news": {
+      "0.3.2": {
+        "en": "Added Ukrainian names for the instance objects\nOlder changelog entries moved to CHANGELOG_OLD.md\nSwitched to @iobroker/eslint-config and its code formatting",
+        "de": "Ukrainische Namen für Instanzobjekte hinzugefügt\nÄltere Changelog-Einträge nach CHANGELOG_OLD.md\nWechselte zu @iobroker /eslint-config und Codeformat",
+        "ru": "Добавлены украинские имена для объектов экземпляра\nСтарые записи в журнале изменений перенесены на Changelog_old.md\nПерешел на @iobroker /eslint-config и его форматирование кода",
+        "pt": "Adição de nomes ucranianos aos objetos\nEntradas antigas movidas para CHANGELOG_OLD.md\nMudou para @iobroker /eslint-config e seu código",
+        "nl": "Oekraïense namen toegevoegd voor de instantieobjecten\nOudere changelog-items zijn verplaatst naar Changelog_old.md\nOvergeschakeld naar @iobroker /eslint-config en de bijbehorende code-opmaak",
+        "fr": "Ajout de noms ukrainiens aux objets de l'instance\nLes anciens changelog ont été déplacés vers CHANGELOG_Old.md\nPassée à @iobroker /eslint-config et à son formatage de code",
+        "it": "Aggiunti nomi ucraini per gli oggetti istanza\nVoci più vecchie spostate in Changelog_old.md\nÈ passato a @iobroker /eslint-config e al suo codice",
+        "es": "Añadió nombres ucranianos a los objetos de instancia\nLas entradas antiguas se movieron a ChangeLog_old.md\nCambió a @iobroker /eslint-config y su formato de código",
+        "pl": "Dodano ukraińskie nazwy obiektów instancji\nStarsze wpisy dziennika zmian zostały przeniesione do Changelog_old.md\nPrzełączono na @iobroker /eslint-config i jego formatowanie kodu",
+        "uk": "Додано українські імена для об'єктів екземплярів\nСтаріші записи журналу змін переміщені до Changelog_old.md\nПереключено на @iobroker /eslint-config та його форматування коду",
+        "zh-cn": "为实例对象添加了乌克兰语名称\n较旧的变更日志条目已移至 Changelog_old.md\n切换到 @iobroker /eslint-config 及其代码格式"
+      },
       "0.3.1": {
         "en": "Requires admin >= 7.6.20\nTimers use the adapter's own setTimeout/clearTimeout\nAdded Ukrainian translation and translated device type names in the admin UI\nTests also run on Node.js 26, fixed repository checker findings",
         "de": "Benötigt Admin >= 7.6.20\nTimer nutzen setTimeout/clearTimeout des Adapters\nUkrainisch und Gerätenamen im Admin-UI hinzugefügt\nTests laufen auch auf Node.js 26, Repository-Checker-Fehler behoben",

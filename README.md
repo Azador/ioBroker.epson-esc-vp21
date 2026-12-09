@@ -60,7 +60,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
-### **WORK IN PROGRESS**
+### 0.3.2 (2026-12-09)
 * (Azador) Added Ukrainian names for the instance objects
 * (Azador) Older changelog entries moved to CHANGELOG_OLD.md
 * (Azador) Switched to @iobroker/eslint-config and its code formatting
@@ -96,11 +96,6 @@ Values that the projector does not support are set to `null` (numbers, switches)
 * (Azador) Cleanup of README.
 * (Azador) Added further support for Epson EH-LS12000.
 * (Azador) Some bug fixes.
-
-### 0.1.5 (2022-10-30)
-* (Azador) Added release script plugins for iobroker and license
-* (Azador) Removed problem with test:integration
-* (Azador) Added new projector Epson EH-LS12000 and objects zoom and focus for this projector
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
