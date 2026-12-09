@@ -60,7 +60,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
-### **WORK IN PROGRESS**
+### 0.4.0 (2026-12-09)
 * (Azador) **Breaking:** State `projector.ht_soft_focus_detail` (EH-LS12000 only) renamed to `projector.hr_soft_focus_detail`; the old state is deleted unless it has custom settings (e.g. history)
 * (Azador) Fixed Dutch and Chinese names of the projector objects, also on existing installations
 
@@ -86,21 +86,6 @@ Values that the projector does not support are set to `null` (numbers, switches)
 * (Azador) Requires Node.js >= 22 (Node.js 20 is end of life) and js-controller >= 7.2.2
 * (Azador) Updated dependencies
 * (Azador) Added tier and licenseInformation to io-package.json
-
-### 0.2.0 (2026-11-07)
-* (Azador) Automatic reconnect (with backoff) when the connection to the projector is lost
-* (Azador) Robust parsing of replies split or merged by TCP, timeout for unanswered commands
-* (Azador) No more duplicate commands in the queue, user commands are sent before pending polls
-* (Azador) Fixed poll interval setting in the admin UI (was stored under a wrong key)
-* (Azador) Fixed command name for tracking (TRACKING)
-* (Azador) Fixed state changes for instance numbers >= 10
-* (Azador) Removed unused lib/tools.js and the invalid npm script "publish"
-* (Azador) Requires Node.js >= 20, js-controller >= 6.0.11 and admin >= 7.6.17
-* (Azador) Added unit tests for the protocol handling, fixed test and lint setup
-* (Azador) Existing objects are updated on start; added min/max/unit, corrected roles
-* (Azador) Invalid or out-of-range values are no longer sent to the projector
-* (Azador) Removed old materialize admin files
-* (Azador) Documented configuration and states in the README
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

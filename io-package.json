@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "epson-esc-vp21",
-    "version": "0.3.3",
+    "version": "0.4.0",
     "news": {
+      "0.4.0": {
+        "en": "**Breaking:** State `projector.ht_soft_focus_detail` (EH-LS12000 only) renamed to `projector.hr_soft_focus_detail`; the old state is deleted unless it has custom settings (e.g. history)\nFixed Dutch and Chinese names of the projector objects, also on existing installations",
+        "de": "**Aktuell: ** Status `projector.ht_soft_focus_detail` (nur EH-LS12000) umbenannt in `projector.hr_soft_focus_detail`; der alte Status wird gelöscht, außer er hat eigene Einstellungen (z. B. Verlauf)\nHolländische und chinesische Namen der Projektobjekte korrigiert, auch bei bestehenden Anlagen",
+        "ru": "**Срочно: ** Состояние `projector.ht_soft_focus_detail` (только EH-LS12000) переименовано в `projector.hr_soft_focus_detail`; старое состояние удаляется, если в нем нет пользовательских настроек (например, истории)\nФиксированные голландские и китайские названия объектов проектора, в том числе на существующих установках",
+        "pt": "**Breaking: ** Estado `projector.ht_soft_focus_detail` (somente EH-LS12000) renomeado para `projector.hr_soft_focus_detail`; o estado antigo é excluído a menos que tenha um histórico\nNomes fixos em holandês e chinês dos objetos do projetor, também em instalações",
+        "nl": "**Brekend: ** De status `projector.ht_soft_focus_detail` (alleen EH-LS12000) is hernoemd naar `projector.hr_soft_focus_detail`; de oude staat wordt verwijderd tenzij er aangepaste instellingen zijn (bijvoorbeeld geschiedenis)\nNederlandse en Chinese namen van de projectorobjecten opgelost, ook op bestaande installaties",
+        "fr": "**Rupture :** L'état « projector.ht_soft_focus_detail » (EH-LS12000 uniquement) a été renommé en « projector.hr_soft_focus_detail » ; l'ancien état est supprimé sauf s'il y a des paramètres personnalisés (historique, par exemple)\nNoms néerlandais et chinois fixes des objets du projecteur, y compris sur les installations existantes",
+        "it": "**Ultima modifica: ** Stato `projector.ht_soft_focus_detail` (solo EH-LS12000) rinominato `projector.hr_soft_focus_detail`; il vecchio stato è eliminato se non ha impostazioni personalizzate (ad es. cronologia)\nNomi fissi in olandese e cinese degli oggetti del proiettore, anche su impianti esistenti",
+        "es": "**Última hora: ** El estado `projector.ht_soft_focus_detail` (solo EH-LS12000) pasó a llamarse `projector.hr_soft_focus_detail`; el estado anterior se elimina a menos que tenga ajustes personalizados (por ejemplo, historial)\nSe corrigieron los nombres holandeses y chinos de los proyectores, también en las instalaciones",
+        "pl": "**Przerwanie: ** Stan `projector.ht_soft_focus_detail` (tylko EH-LS12000) zmieniony na `projector.hr_soft_focus_detail`; stary stan jest usuwany, chyba że ma niestandardowe ustawienia (np. historia)\nNaprawiono holenderskie i chińskie nazwy obiektów projektora, również na istniejących instalacjach",
+        "uk": "**Порушення: ** Стан `projector.ht_soft_focus_detail` (лише EH-LS12000) перейменовано на `projector.hr_soft_focus_detail`; старий стан буде видалено, якщо він не має власних налаштувань (наприклад, історія)\nВиправлені голландські та китайські назви об'єктів проектора, також на існуючих установках",
+        "zh-cn": "**中断：** 状态 `projector.ht_soft_focus_detail`（仅限 EH-LS12000）重命名为 “projector.hr_soft_focus_detail”；除非有自定义设置（例如历史记录），否则旧状态将被删除\n修正了投影机对象的荷兰语和中文名称，也适用于现有装置"
+      },
       "0.3.3": {
         "en": "Network address, port and poll interval are validated on start; the adapter does not connect with an invalid configuration\nDefault network address is empty instead of \"Beamer\"\nTranslated names of the projector objects are no longer overwritten on start\nFixed Polish name of projector.state, removed unused translation, port 65535 allowed in the admin UI\nNew adapter icon (own drawing instead of a product photo)",
         "de": "Netzwerkadresse, Port und Abfrageintervall werden beim Start geprüft; bei ungültiger Konfiguration verbindet sich der Adapter nicht\nStandard-Netzwerkadresse ist leer statt „Beamer“\nÜbersetzte Namen der Projektor-Objekte werden beim Start nicht mehr überschrieben\nPolnischer Name von projector.state korrigiert, ungenutzte Übersetzung entfernt, Port 65535 in der Admin-Oberfläche erlaubt\nNeues Adapter-Icon (eigene Zeichnung statt Produktfoto)",
@@ -80,19 +93,6 @@
         "pl": "Wspomnienia dotyczące zmiany logiki.\nWykład README.\nWspierał Epson EH-LS12000.",
         "uk": "Очищення журналу змін.\nОчищення РЕАДМЕ.\nДодано подальшу підтримку Epson EH-LS12000.",
         "zh-cn": "修改逻辑的清洁。.\n清洁中小企业。.\n进一步支持Epson EH-LS12000。."
-      },
-      "0.1.5": {
-        "en": "Testing the release process",
-        "de": "Prüfung des Freisetzungsprozesses",
-        "ru": "Тестирование процесса выпуска",
-        "pt": "Testando o processo de liberação",
-        "nl": "Test het vrijlatingsproces",
-        "fr": "Test du processus de libération",
-        "it": "Testare il processo di rilascio",
-        "es": "Pruebas del proceso de liberación",
-        "pl": "Testowanie procesu premierowego",
-        "uk": "Тестування процесу випуску",
-        "zh-cn": "试验释放过程"
       }
     },
     "titleLang": {
