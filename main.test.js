@@ -142,7 +142,14 @@ class FakeAdapter extends EventEmitter {
         this.states[id] = val;
     }
     async extendObjectAsync(id, obj) {
-        this.objects[id] = obj;
+        const old = this.objects[id] || {};
+        this.objects[id] = { ...old, ...obj, common: { ...old.common, ...obj.common } };
+    }
+    async getObjectAsync(id) {
+        return this.objects[id] || null;
+    }
+    async delObjectAsync(id) {
+        delete this.objects[id];
     }
     subscribeStates() {
         /* not needed */
@@ -478,5 +485,54 @@ describe('adapter with simulated projector', function () {
         await start();
         expect(adapter.objects['projector'].common).to.not.have.property('name');
         expect(adapter.objects['projector.state'].common).to.not.have.property('name');
+    });
+
+    it('replaces wrong translations of the instance object names', async () => {
+        const io_package = require('./io-package.json');
+        const names = id => io_package.instanceObjects.find(o => o._id === id)?.common.name;
+        adapter = createAdapter({});
+        adapter.config.net_address = '';
+        adapter.objects['projector'] = { type: 'device', common: { name: { ...names('projector'), 'zh-cn': '项目' } } };
+        adapter.objects['projector.state'] = {
+            type: 'state',
+            common: { name: { ...names('projector.state'), nl: 'Vertaling:', 'zh-cn': '奇怪州' } },
+        };
+        adapter.emit('ready');
+        await waitFor(() => adapter.logs.some(l => l.includes('No network address configured')));
+        expect(adapter.objects['projector'].common.name).to.deep.equal(names('projector'));
+        expect(adapter.objects['projector.state'].common.name).to.deep.equal(names('projector.state'));
+        expect(adapter.objects['projector.state'].common.role).to.equal('switch.power');
+    });
+
+    it('keeps names changed by the user', async () => {
+        adapter = createAdapter({});
+        adapter.config.net_address = '';
+        adapter.objects['projector'] = { type: 'device', common: { name: 'My beamer' } };
+        adapter.emit('ready');
+        await waitFor(() => adapter.logs.some(l => l.includes('No network address configured')));
+        expect(adapter.objects['projector'].common.name).to.equal('My beamer');
+    });
+
+    it('deletes renamed states unless they have custom settings', async () => {
+        adapter = createAdapter({});
+        adapter.config.net_address = '';
+        adapter.objects['projector.ht_soft_focus_detail'] = { type: 'state', common: { name: 'old' } };
+        adapter.emit('ready');
+        await waitFor(() => adapter.logs.some(l => l.includes('No network address configured')));
+        expect(adapter.objects).to.not.have.property('projector.ht_soft_focus_detail');
+        await new Promise(r => adapter.emit('unload', r));
+
+        adapter = createAdapter({});
+        adapter.config.net_address = '';
+        adapter.objects['projector.ht_soft_focus_detail'] = {
+            type: 'state',
+            common: { name: 'old', custom: { 'history.0': { enabled: true } } },
+        };
+        adapter.emit('ready');
+        await waitFor(() => adapter.logs.some(l => l.includes('No network address configured')));
+        expect(adapter.objects).to.have.property('projector.ht_soft_focus_detail');
+        expect(
+            adapter.logs.some(l => l.startsWith('warn') && l.includes('was renamed to projector.hr_soft_focus_detail')),
+        ).to.equal(true);
     });
 });
