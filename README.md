@@ -60,6 +60,12 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
+### **WORK IN PROGRESS**
+* (Azador) Admin translations moved to the short i18n file format
+* (Azador) Removed obsolete devDependencies eslint and @eslint/js
+* (Azador) Release script now pauses for a manual review before committing
+* (Azador) Dependabot now runs on a cron schedule
+
 ### 0.4.0 (2026-12-09)
 * (Azador) **Breaking:** State `projector.ht_soft_focus_detail` (EH-LS12000 only) renamed to `projector.hr_soft_focus_detail`; the old state is deleted unless it has custom settings (e.g. history)
 * (Azador) Fixed Dutch and Chinese names of the projector objects, also on existing installations
