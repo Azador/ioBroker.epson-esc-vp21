@@ -5,6 +5,7 @@
 # Rules:
 # - production dependencies: patch updates only
 # - development dependencies: patch and minor updates
+# - indirect dependencies (only package-lock.json changes): patch and minor updates
 # Everything else (major updates, minor updates of production dependencies) has to be merged manually.
 
 name: Dependabot auto-merge (check)
@@ -28,7 +29,8 @@ jobs:
         if: >-
           (steps.metadata.outputs.dependency-type == 'direct:production' &&
            steps.metadata.outputs.update-type == 'version-update:semver-patch') ||
-          (steps.metadata.outputs.dependency-type == 'direct:development' &&
+          ((steps.metadata.outputs.dependency-type == 'direct:development' ||
+            steps.metadata.outputs.dependency-type == 'indirect') &&
            (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
             steps.metadata.outputs.update-type == 'version-update:semver-minor'))
         run: gh pr edit "$PR_URL" --add-label automerge
