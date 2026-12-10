@@ -1,8 +1,8 @@
 {
-    "Device type": "Тип пристрою",
-    "IP or hostname of your Epson projector": "IP-адреса або ім'я хоста вашого проектора Epson",
-    "Network address": "Мережева адреса",
     "Options": "Параметри",
+    "Network address": "Мережева адреса",
+    "IP or hostname of your Epson projector": "IP-адреса або ім'я хоста вашого проектора Epson",
+    "Port number": "Номер порту",
     "Poll interval": "Інтервал опитування",
-    "Port number": "Номер порту"
+    "Device type": "Тип пристрою"
 }
