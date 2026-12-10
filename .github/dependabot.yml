@@ -3,8 +3,8 @@ updates:
 - package-ecosystem: npm
   directory: "/"
   schedule:
-    interval: monthly
-    time: "04:00"
+    interval: cron
+    cronjob: "10 5 2 * *"
     timezone: Europe/Berlin
   open-pull-requests-limit: 20
   assignees:
@@ -16,12 +16,8 @@ updates:
     # Remove this rule when the minimum Node.js version is raised.
     - dependency-name: "@types/node"
       update-types: ["version-update:semver-major"]
-    # @iobroker/eslint-config 2.3.4 needs eslint/@eslint/js 9 and typescript-eslint, which supports
-    # TypeScript < 6.1 only. Remove these rules when @iobroker/eslint-config supports newer versions.
-    - dependency-name: "eslint"
-      update-types: ["version-update:semver-major"]
-    - dependency-name: "@eslint/js"
-      update-types: ["version-update:semver-major"]
+    # @iobroker/eslint-config 2.3.4 uses typescript-eslint, which supports TypeScript < 6.1 only.
+    # Remove this rule when @iobroker/eslint-config supports newer versions.
     - dependency-name: "typescript"
       versions: [">=6.1.0"]
   cooldown:
@@ -30,8 +26,8 @@ updates:
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
-    interval: monthly
-    time: "04:00"
+    interval: cron
+    cronjob: "48 1 17 * *"
     timezone: Europe/Berlin
   open-pull-requests-limit: 20
   assignees:
