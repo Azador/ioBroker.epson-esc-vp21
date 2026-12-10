@@ -1,8 +1,8 @@
 {
-    "Options": "Opções",
-    "Network address": "Endereço de rede",
+    "Device type": "Tipo de dispositivo",
     "IP or hostname of your Epson projector": "IP ou nome de host do seu projetor Epson",
-    "Port number": "Número da porta",
+    "Network address": "Endereço de rede",
+    "Options": "Opções",
     "Poll interval": "Intervalo de sondagem",
-    "Device type": "Tipo de dispositivo"
+    "Port number": "Número da porta"
 }
