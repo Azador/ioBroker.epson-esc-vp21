@@ -183,8 +183,16 @@ class FakeAdapter extends EventEmitter {
         this.states[id] = val;
     }
     async extendObjectAsync(id, obj) {
+        // like js-controller: common.states is merged with the existing states
         const old = this.objects[id] || {};
-        this.objects[id] = { ...old, ...obj, common: { ...old.common, ...obj.common } };
+        const common = { ...old.common, ...obj.common };
+        if (old.common?.states && obj.common?.states) {
+            common.states = { ...old.common.states, ...obj.common.states };
+        }
+        this.objects[id] = { ...old, ...obj, common };
+    }
+    async setObjectAsync(id, obj) {
+        this.objects[id] = obj;
     }
     async getObjectAsync(id) {
         return this.objects[id] || null;
@@ -488,6 +496,44 @@ describe('adapter with simulated projector', function () {
         expect(adapter.objects['projector.aspect'].common).to.not.have.property('states');
         expect(adapter.objects['projector.luminance'].common).to.not.have.property('states');
         expect(adapter.objects['projector.frame_interpolation'].common.states).to.include({ '02': 'Normal' });
+    });
+
+    it('replaces the states of objects created by an older version or for another device type', async () => {
+        const port = await projector.listen();
+        adapter = createAdapter({});
+        adapter.config.port_number = port;
+        adapter.config.device_type = 'EHTW5650';
+        adapter.objects['projector.source'] = {
+            type: 'state',
+            common: { name: 'Source', type: 'string', states: { 10: 'PC', 11: 'PC (RGB analog)', 30: 'HDMI1' } },
+            native: {},
+        };
+        adapter.objects['projector.aspect'] = {
+            type: 'state',
+            common: { name: 'Aspect ratio', type: 'string', states: { '00': 'Normal' } },
+            native: {},
+        };
+        adapter.emit('ready');
+        await waitFor(() => adapter.states['info.connection'] === true);
+        expect(adapter.objects['projector.source'].common.states).to.deep.equal({
+            11: 'PC',
+            30: 'HDMI1',
+            A0: 'HDMI2',
+            52: 'USB',
+            53: 'LAN',
+            56: 'Screen Mirroring',
+        });
+        await new Promise(r => adapter.emit('unload', r));
+
+        // device type changed to generic: aspect has no list of codes there
+        const objects = adapter.objects;
+        adapter = createAdapter({});
+        adapter.config.port_number = port;
+        adapter.objects = objects;
+        adapter.emit('ready');
+        await waitFor(() => adapter.states['info.connection'] === true);
+        expect(adapter.objects['projector.aspect'].common).to.not.have.property('states');
+        expect(adapter.objects['projector.aspect'].common.name).to.equal('Aspect ratio');
     });
 
     it('reads hexadecimal codes into number states', async () => {

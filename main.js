@@ -6,6 +6,7 @@
 
 const utils = require('@iobroker/adapter-core');
 const Net = require('node:net');
+const { isDeepStrictEqual } = require('node:util');
 const {
     decodePower,
     decodeImevent,
@@ -1115,15 +1116,29 @@ class EpsonEscVp21 extends utils.Adapter {
                     }
                 }
                 const codes = this.codesOf(s);
-                if (codes) {
-                    common.states = codeStates(codes, s.common.type);
+                const states = codes ? codeStates(codes, s.common.type) : undefined;
+                if (states) {
+                    common.states = states;
                 }
 
-                await this.extendObjectAsync(`${projector_name}.${s.id}`, {
+                const id = `${projector_name}.${s.id}`;
+                await this.extendObjectAsync(id, {
                     type: 'state',
                     common: /** @type {ioBroker.StateCommon} */ (common),
                     native: {},
                 });
+
+                // extendObject merges common.states with the existing ones, so entries of an older
+                // version or of another device type would remain: replace them completely
+                const obj = await this.getObjectAsync(id);
+                if (obj && !isDeepStrictEqual(obj.common.states, states)) {
+                    if (states) {
+                        obj.common.states = states;
+                    } else {
+                        delete obj.common.states;
+                    }
+                    await this.setObjectAsync(id, obj);
+                }
                 if (s.text) {
                     await this.extendObjectAsync(`${projector_name}.${s.text.id}`, {
                         type: 'state',
