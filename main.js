@@ -6,7 +6,7 @@
 
 const utils = require('@iobroker/adapter-core');
 const Net = require('node:net');
-const { decodePower, enqueueCommand, extractReplies } = require('./lib/protocol');
+const { decodePower, enqueueCommand, extractReplies, codesFor, codeStates, toCode } = require('./lib/protocol');
 
 const projector_name = 'projector';
 
@@ -33,6 +33,48 @@ const RECONNECT_MAX_DELAY_MS = 300000;
 const MAX_RX_BUFFER = 65536;
 const DEFAULT_POLL_INTERVAL_S = 60;
 const MAX_POLL_INTERVAL_S = 3600; // same limit as in the admin UI, far below the maximum timer delay
+
+// Return codes of ERR? from the ESC/VP21 command guide; not every projector supports every code
+const ERROR_CODES = {
+    '00': 'No error',
+    '01': 'Fan error',
+    '03': 'Lamp failure at power on',
+    '04': 'High internal temperature error',
+    '06': 'Lamp error',
+    '07': 'Open lamp cover door error',
+    '08': 'Cinema filter error',
+    '09': 'Electric dual-layered capacitor is disconnected',
+    '0A': 'Auto iris error',
+    '0B': 'Subsystem error',
+    '0C': 'Low air flow error',
+    '0D': 'Air filter air flow sensor error',
+    '0E': 'Power supply unit error (ballast)',
+    '0F': 'Shutter error',
+    10: 'Cooling system error (Peltier element)',
+    11: 'Cooling system error (pump)',
+    12: 'Static iris error',
+    13: 'Power supply unit error (disagreement of ballast)',
+    14: 'Exhaust shutter error',
+    15: 'Obstacle detection error',
+    16: 'IF board discernment error',
+    17: 'Communication error of stack projection function',
+    18: 'I2C error',
+    '1A': 'Lens shift error',
+    '1B': 'Quartz polarizer error',
+    '1C': 'No lens error',
+    '1D': 'Subsystem error 2',
+    '1E': 'Power supply voltage error',
+    '1F': 'Other error',
+};
+const ERROR_CODES_LS12000 = {
+    '00': 'No error',
+    '01': 'Fan error',
+    '04': 'Internal overheat',
+    '06': 'Lamp error',
+    '07': 'Upper case open',
+    '0B': 'Subsystem error',
+    FF: 'Other error',
+};
 
 const device_states = [
     {
@@ -73,7 +115,11 @@ const device_states = [
         name: 'Aspect ratio',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: {
+            EHTW5650: { '00': 'Normal', 30: 'Auto', 40: 'Full', 50: 'Zoom' },
+            EHLS12000: { 30: 'Auto', 40: 'Full', 50: 'H Zoom', 80: 'Anamorphic', 90: 'Horiz Squeeze' },
+        },
+        common: { type: 'string', write: true, role: 'state' },
     },
     {
         tag: 'LUMINANCE',
@@ -81,7 +127,8 @@ const device_states = [
         name: 'Luminance',
         poll_off: false,
         dev_type: null,
-        common: { type: 'number', write: false, role: 'value' },
+        codes: { EHTW5650: { '00': 'High', '01': 'Low' } },
+        common: { type: 'number', write: true, role: 'level', min: 0, max: 255 },
     },
     {
         tag: 'OVSCAN',
@@ -89,7 +136,8 @@ const device_states = [
         name: 'OVScan',
         poll_off: false,
         dev_type: null,
-        common: { type: 'number', write: false, role: 'value' },
+        codes: { default: { '00': 'Off', '02': '4%', '04': '8%', A0: 'Auto' } },
+        common: { type: 'number', write: true, role: 'level', min: 0, max: 255 },
     },
     {
         tag: 'SOURCE',
@@ -97,7 +145,11 @@ const device_states = [
         name: 'Source',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: {
+            EHTW5650: { 30: 'HDMI1', A0: 'HDMI2', 52: 'USB', 53: 'LAN', 56: 'Screen Mirroring' },
+            EHLS12000: { 30: 'HDMI1', A0: 'HDMI2' },
+        },
+        common: { type: 'string', write: true, role: 'media.input' },
     },
     {
         tag: 'AUTOSEARCH',
@@ -161,7 +213,25 @@ const device_states = [
         name: 'Color mode',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: {
+            EHTW5650: {
+                '06': 'Dynamic',
+                '07': 'Natural',
+                '0C': 'Living',
+                15: 'Cinema',
+                17: '3D Cinema',
+                18: '3D Dynamic',
+            },
+            EHLS12000: {
+                '06': 'Dynamic',
+                '07': 'Natural',
+                '0C': 'Bright Cinema',
+                15: 'Cinema',
+                20: 'B&W Cinema',
+                23: 'Vivid',
+            },
+        },
+        common: { type: 'string', write: true, role: 'state' },
     },
     {
         tag: 'NRS',
@@ -233,7 +303,11 @@ const device_states = [
         name: 'Gamma',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: {
+            default: { 20: '2', 21: '1', 22: '0', 23: '-1', 24: '-2', F0: 'Custom' },
+            EHLS12000: { 20: '2', 21: '1', 22: '0', 23: '-1', 24: '-2', F0: 'Dark Gamma Uplift' },
+        },
+        common: { type: 'string', write: true, role: 'state' },
     },
     {
         tag: 'DESTRENGTH',
@@ -249,7 +323,8 @@ const device_states = [
         name: 'Frame interpolation',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: { default: { '00': 'Off', '01': 'Low', '02': 'Normal', '03': 'High' } },
+        common: { type: 'string', write: true, role: 'state' },
     },
     {
         tag: 'HREVERSE',
@@ -290,6 +365,30 @@ const device_states = [
         poll_off: true,
         dev_type: null,
         common: { type: 'string', write: false, role: 'text' },
+    },
+    {
+        tag: 'SIGNAL',
+        id: 'signal',
+        name: 'Signal status',
+        poll_off: false,
+        dev_type: null,
+        codes: {
+            default: { '00': 'No signal', '01': '2D signal', '02': '3D signal', FF: 'Not supported signal' },
+            EHLS12000: { '00': 'No signal', '01': 'Signal detected', FF: 'Not supported signal' },
+        },
+        common: { type: 'number', write: false, role: 'value' },
+    },
+    {
+        // Home models answer ERR? also in standby, other models reply "ERR" there (state null)
+        tag: 'ERR',
+        id: 'error_code',
+        name: 'Error code',
+        poll_off: true,
+        dev_type: null,
+        codes: { default: ERROR_CODES, EHLS12000: ERROR_CODES_LS12000 },
+        // second state with the description of the code
+        text: { id: 'error', name: 'Error' },
+        common: { type: 'number', write: false, role: 'value' },
     },
 
     {
@@ -496,6 +595,15 @@ class EpsonEscVp21 extends utils.Adapter {
         return dev_type === null || dev_type.includes(this.config.device_type);
     }
 
+    /**
+     * @param {typeof device_states[number]} s entry of device_states
+     * @returns {Record<string, string> | undefined} parameter codes for the configured device type
+     */
+    codesOf(s) {
+        // the entries of device_states differ in their code tables, TypeScript cannot unify them
+        return codesFor(/** @type {any} */ (s).codes, this.config.device_type);
+    }
+
     // ---------------------------------------------------------------- command queue
 
     /**
@@ -620,7 +728,8 @@ class EpsonEscVp21 extends utils.Adapter {
             if (name === s.tag && this.hasDevType(s.dev_type)) {
                 let v;
                 if (s.common.type === 'number') {
-                    v = parseInt(val, 10);
+                    // values with a code table are two-digit hexadecimal codes, e.g. "A0"
+                    v = parseInt(val, this.codesOf(s) ? 16 : 10);
                     if (Number.isNaN(v)) {
                         this.log.warn(`Invalid number for ${s.id}: ${JSON.stringify(val)}`);
                         v = null;
@@ -632,6 +741,15 @@ class EpsonEscVp21 extends utils.Adapter {
                 }
 
                 this.setState(`${projector_name}.${s.id}`, v, true);
+                if (s.text) {
+                    const codes = this.codesOf(s) ?? {};
+                    const code = Object.keys(codes).find(c => c.toUpperCase() === val.toUpperCase());
+                    this.setState(
+                        `${projector_name}.${s.text.id}`,
+                        v === null ? null : code ? codes[code] : `Unknown (${val})`,
+                        true,
+                    );
+                }
                 handled = true;
             }
         }
@@ -664,6 +782,9 @@ class EpsonEscVp21 extends utils.Adapter {
             if (cmd.startsWith(`${s.tag}?`) && this.hasDevType(s.dev_type)) {
                 const v = s.common.type === 'number' || s.common.type === 'boolean' ? null : 'n/a';
                 this.setState(`${projector_name}.${s.id}`, v, true);
+                if (s.text) {
+                    this.setState(`${projector_name}.${s.text.id}`, 'n/a', true);
+                }
                 handled = true;
             }
         }
@@ -909,12 +1030,23 @@ class EpsonEscVp21 extends utils.Adapter {
                         common[key] = s.common[key];
                     }
                 }
+                const codes = this.codesOf(s);
+                if (codes) {
+                    common.states = codeStates(codes, s.common.type);
+                }
 
                 await this.extendObjectAsync(`${projector_name}.${s.id}`, {
                     type: 'state',
                     common: /** @type {ioBroker.StateCommon} */ (common),
                     native: {},
                 });
+                if (s.text) {
+                    await this.extendObjectAsync(`${projector_name}.${s.text.id}`, {
+                        type: 'state',
+                        common: { name: s.text.name, type: 'string', role: 'text', read: true, write: false },
+                        native: {},
+                    });
+                }
             }
         }
 
@@ -968,6 +1100,13 @@ class EpsonEscVp21 extends utils.Adapter {
     toProjectorValue(s, val) {
         if (s.common.type === 'boolean') {
             return val ? String(s.common.on) : String(s.common.off);
+        }
+
+        // Parameters with a code table: only the known codes. String states without a known
+        // table (e.g. device type "generic") accept any two-digit hexadecimal code.
+        const codes = this.codesOf(s);
+        if (codes || ('codes' in s && s.common.type === 'string')) {
+            return toCode(codes, s.common.type, val);
         }
 
         if (s.common.type === 'number') {

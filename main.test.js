@@ -10,13 +10,54 @@ const EventEmitter = require('node:events');
 const net = require('node:net');
 const proxyquire = require('proxyquire');
 
-const { decodePower, isQuery, commandTag, enqueueCommand, extractReplies } = require('./lib/protocol');
+const {
+    decodePower,
+    isQuery,
+    commandTag,
+    enqueueCommand,
+    extractReplies,
+    codesFor,
+    codeStates,
+    toCode,
+} = require('./lib/protocol');
 
 const HANDSHAKE_OK = Buffer.from([
     0x45, 0x53, 0x43, 0x2f, 0x56, 0x50, 0x2e, 0x6e, 0x65, 0x74, 0x10, 0x03, 0x00, 0x00, 0x20, 0x00,
 ]);
 
 describe('protocol helpers', () => {
+    describe('code tables', () => {
+        const codes = { default: { '00': 'Off', A0: 'Auto' }, EHTW5650: { 30: 'HDMI1' } };
+
+        it('selects the table of the device type or the default', () => {
+            expect(codesFor(codes, 'EHTW5650')).to.deep.equal({ 30: 'HDMI1' });
+            expect(codesFor(codes, 'generic')).to.deep.equal({ '00': 'Off', A0: 'Auto' });
+            expect(codesFor({ EHTW5650: { 30: 'HDMI1' } }, 'generic')).to.equal(undefined);
+            expect(codesFor(undefined, 'generic')).to.equal(undefined);
+        });
+
+        it('builds common.states', () => {
+            expect(codeStates({ '00': 'Off', a0: 'Auto' }, 'number')).to.deep.equal({ 0: 'Off', 160: 'Auto' });
+            expect(codeStates({ '06': 'Dynamic', a0: 'X' }, 'string')).to.deep.equal({ '06': 'Dynamic', A0: 'X' });
+        });
+
+        it('converts written values into codes', () => {
+            const table = { '00': 'Off', '04': '8%', A0: 'Auto' };
+            expect(toCode(table, 'number', 160)).to.equal('A0');
+            expect(toCode(table, 'number', '4')).to.equal('04');
+            expect(toCode(table, 'number', 3)).to.equal(null);
+            expect(toCode(table, 'string', 'a0')).to.equal('A0');
+            expect(toCode(table, 'string', 'A1')).to.equal(null);
+            expect(toCode(undefined, 'string', '5f')).to.equal('5F');
+            for (const val of ['5', 'ABC', 'ZZ', 42, null, true]) {
+                expect(toCode(undefined, 'string', val)).to.equal(null);
+            }
+            for (const val of [256, -1, 1.5, '', null, true]) {
+                expect(toCode(undefined, 'number', val)).to.equal(null);
+            }
+        });
+    });
+
     describe('decodePower', () => {
         it('decodes known power states', () => {
             expect(decodePower('01')).to.deep.equal({ power_state: 'Lamp on', power: true });
@@ -283,10 +324,11 @@ describe('adapter with simulated projector', function () {
     /** @type {any} */
     let adapter;
 
-    async function start() {
+    async function start(device_type = 'generic') {
         const port = await projector.listen();
         adapter = createAdapter({});
         adapter.config.port_number = port;
+        adapter.config.device_type = device_type;
         adapter._timing.reconnect_min_delay = 50;
         adapter._reconnect_delay = 50;
         adapter.emit('ready');
@@ -397,6 +439,111 @@ describe('adapter with simulated projector', function () {
         await waitFor(() => projector.received.includes('CONTRAST 42'));
         expect(projector.received.filter(c => c.startsWith('BRIGHT '))).to.deep.equal([]);
         expect(adapter.logs.filter(l => l.includes('Invalid value for projector.brightness'))).to.have.length(5);
+    });
+
+    it('creates selection states with the codes of the device type', async () => {
+        await start('EHTW5650');
+        expect(adapter.objects['projector.aspect'].common).to.include({ type: 'string', role: 'state', write: true });
+        expect(adapter.objects['projector.aspect'].common.states).to.deep.equal({
+            '00': 'Normal',
+            30: 'Auto',
+            40: 'Full',
+            50: 'Zoom',
+        });
+        expect(adapter.objects['projector.source'].common.role).to.equal('media.input');
+        expect(adapter.objects['projector.ovscan'].common.states).to.deep.equal({
+            0: 'Off',
+            2: '4%',
+            4: '8%',
+            160: 'Auto',
+        });
+        expect(adapter.objects['projector.luminance'].common.states).to.deep.equal({ 0: 'High', 1: 'Low' });
+    });
+
+    it('creates selection states without a code table for device type generic', async () => {
+        await start();
+        expect(adapter.objects['projector.aspect'].common).to.not.have.property('states');
+        expect(adapter.objects['projector.luminance'].common).to.not.have.property('states');
+        expect(adapter.objects['projector.frame_interpolation'].common.states).to.include({ '02': 'Normal' });
+    });
+
+    it('reads hexadecimal codes into number states', async () => {
+        projector.power = '01';
+        projector.values.OVSCAN = () => 'A0';
+        projector.values.LUMINANCE = () => '01';
+        await start('EHTW5650');
+        await waitFor(() => 'projector.ovscan' in adapter.states && 'projector.luminance' in adapter.states);
+        expect(adapter.states['projector.ovscan']).to.equal(160);
+        expect(adapter.states['projector.luminance']).to.equal(1);
+    });
+
+    it('sends codes for selection states', async () => {
+        projector.power = '01';
+        await start('EHTW5650');
+        const set = (id, val) =>
+            adapter.emit('stateChange', `${adapter.namespace}.projector.${id}`, { val, ack: false });
+        set('aspect', '30');
+        set('source', 'a0');
+        set('ovscan', 160);
+        set('luminance', 1);
+        set('color_mode', '23'); // only on EH-LS12000
+        set('gamma', 'F0');
+        await waitFor(() => projector.received.includes('GAMMA?'));
+        expect(projector.received).to.include.members([
+            'ASPECT 30',
+            'SOURCE A0',
+            'OVSCAN A0',
+            'LUMINANCE 01',
+            'GAMMA F0',
+        ]);
+        expect(projector.received.filter(c => c.startsWith('CMODE '))).to.deep.equal([]);
+        expect(adapter.logs).to.include('warn: Invalid value for projector.color_mode: "23"');
+    });
+
+    it('accepts any two-digit code for string selections of device type generic', async () => {
+        projector.power = '01';
+        await start();
+        adapter.emit('stateChange', `${adapter.namespace}.projector.aspect`, { val: '5f', ack: false });
+        adapter.emit('stateChange', `${adapter.namespace}.projector.luminance`, { val: 200, ack: false });
+        await waitFor(() => projector.received.includes('LUMINANCE?'));
+        expect(projector.received).to.include.members(['ASPECT 5F', 'LUMINANCE 200']);
+    });
+
+    it('reads the error code with its description, also in standby', async () => {
+        projector.values.ERR = () => '04';
+        await start();
+        await waitFor(() => 'projector.error' in adapter.states);
+        expect(adapter.states['projector.error_code']).to.equal(4);
+        expect(adapter.states['projector.error']).to.equal('High internal temperature error');
+        expect(adapter.objects['projector.error_code'].common.states).to.include({ 0: 'No error', 31: 'Other error' });
+        expect(adapter.objects['projector.error'].common).to.include({ type: 'string', role: 'text', write: false });
+    });
+
+    it('names unknown error codes and sets the error states if ERR? is not supported', async () => {
+        projector.values.ERR = () => '2b';
+        await start('EHLS12000');
+        await waitFor(() => 'projector.error' in adapter.states);
+        expect(adapter.states['projector.error_code']).to.equal(0x2b);
+        expect(adapter.states['projector.error']).to.equal('Unknown (2b)');
+
+        delete projector.values.ERR;
+        adapter.pollDeviceStatus();
+        await waitFor(() => adapter.states['projector.error'] === 'n/a');
+        expect(adapter.states['projector.error_code']).to.equal(null);
+    });
+
+    it('reads the signal status while the projector is on', async () => {
+        projector.values.SIGNAL = () => '02';
+        await start('EHTW5650');
+        await waitFor(() => adapter.states['projector.serial_number'] === 'X1Y2');
+        expect(projector.received).to.not.include('SIGNAL?');
+        projector.power = '01';
+        adapter.pollDeviceStatus();
+        await waitFor(() => adapter.states['projector.signal'] === 2);
+        expect(adapter.objects['projector.signal'].common.states).to.include({
+            2: '3D signal',
+            255: 'Not supported signal',
+        });
     });
 
     it('sets number states to null for non-numeric replies', async () => {
