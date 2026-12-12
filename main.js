@@ -34,13 +34,13 @@ const HANDSHAKE_LENGTH = 16;
 const HANDSHAKE_STATUS_OK = 0x20;
 
 const HANDSHAKE_TIMEOUT_MS = 10000; // connect + handshake
-const COMMAND_TIMEOUT_MS = 10000; // normal commands
-const POWER_COMMAND_TIMEOUT_MS = 60000; // PWR ON/OFF may only be answered after warmup / cooldown
-// The projector sometimes does not answer for 30 s or more (e.g. after switching the input or the
-// lamp mode, or in standby). After a timeout the remaining queries are dropped and polled again
-// later; the connection is only considered broken without any reply for this time.
-const MAX_SILENCE_MS = 60000;
-const RETRY_DELAY_MS = 15000; // pause after a timeout before polling again
+// The projector sometimes does not reply for 40 s or more (e.g. during warmup, after switching the
+// input or the lamp mode), but it does not lose commands: it replies to them later in the order they
+// were sent. So a command stays pending until its prompt arrives. After COMMAND_SLOW_MS the queued
+// queries are dropped (they are polled again after the reply), after COMMAND_TIMEOUT_MS the
+// connection is considered broken.
+const COMMAND_SLOW_MS = 10000;
+const COMMAND_TIMEOUT_MS = 60000;
 const RECONNECT_MIN_DELAY_MS = 5000;
 const RECONNECT_MAX_DELAY_MS = 300000;
 const MAX_RX_BUFFER = 65536;
@@ -160,8 +160,8 @@ const device_states = [
         dev_type: null,
         codes: {
             EHTW5650: {
-                10: 'PC',
-                11: 'PC (RGB analog)',
+                // 10 (PC, signal detected automatically) also selects the PC input, the projector reports 11
+                11: 'PC',
                 30: 'HDMI1',
                 A0: 'HDMI2',
                 52: 'USB',
@@ -558,17 +558,19 @@ class EpsonEscVp21 extends utils.Adapter {
         this._cooldown = false;
         /** number of prompts (":") still expected after IMEVENT messages, they belong to no command */
         this._imevent_prompts = 0;
-        /** @type {number | null} time when the projector stopped replying, null while it replies */
-        this._silent_since = null;
+        /** true while received data is processed: commands are sent afterwards */
+        this._receiving = false;
+        /** true if queued queries were dropped because the projector was busy */
+        this._queries_dropped = false;
+        /** true while the dropped queries are polled again: nothing is dropped a second time */
+        this._repolling = false;
         this._rx = '';
         this._unloading = false;
         // Timing values, instance fields so that tests can shorten them
         this._timing = {
             handshake_timeout: HANDSHAKE_TIMEOUT_MS,
+            command_slow: COMMAND_SLOW_MS,
             command_timeout: COMMAND_TIMEOUT_MS,
-            power_command_timeout: POWER_COMMAND_TIMEOUT_MS,
-            max_silence: MAX_SILENCE_MS,
-            retry_delay: RETRY_DELAY_MS,
             reconnect_min_delay: RECONNECT_MIN_DELAY_MS,
             reconnect_max_delay: RECONNECT_MAX_DELAY_MS,
         };
@@ -650,34 +652,42 @@ class EpsonEscVp21 extends utils.Adapter {
     }
 
     processNextCommand() {
-        if (!this._client || !this._handshake_done || this._process_command !== null) {
+        if (!this._client || !this._handshake_done || this._process_command !== null || this._receiving) {
             return;
         }
 
         const cmd = this._pending_commands.shift();
         if (cmd === undefined) {
+            this._repolling = false;
             this.schedulePoll();
             return;
         }
 
         this.log.debug(`Sending ${JSON.stringify(cmd)}, still in queue: ${this._pending_commands.length}`);
         this._process_command = cmd;
-        this._silent_since ??= Date.now();
-        this.startCommandTimer(
-            cmd.startsWith('PWR ') ? this._timing.power_command_timeout : this._timing.command_timeout,
-        );
+        this.startCommandTimer(this._timing.command_slow, this.onCommandSlow.bind(this));
         this._client.write(cmd, 'latin1');
     }
 
     commandFinished() {
         this.clearCommandTimer();
         this._process_command = null;
+        if (this._queries_dropped) {
+            // the projector replies again, read what was dropped
+            this._queries_dropped = false;
+            this._repolling = true;
+            this.pollDeviceStatus();
+        }
         this.processNextCommand();
     }
 
-    startCommandTimer(ms) {
+    /**
+     * @param {number} ms time in ms
+     * @param {() => void} [handler] called after the time, default onCommandTimeout
+     */
+    startCommandTimer(ms, handler) {
         this.clearCommandTimer();
-        this._command_timer = this.setTimeout(this.onCommandTimeout.bind(this), ms) ?? null;
+        this._command_timer = this.setTimeout(handler ?? this.onCommandTimeout.bind(this), ms) ?? null;
     }
 
     clearCommandTimer() {
@@ -696,27 +706,29 @@ class EpsonEscVp21 extends utils.Adapter {
             return;
         }
 
-        const silence = Date.now() - (this._silent_since ?? Date.now());
-        if (silence >= this._timing.max_silence) {
-            this.log.warn(
-                `No reply for command ${JSON.stringify(this._process_command)}, no reply from projector for ${Math.round(silence / 1000)} s, reconnecting`,
-            );
-            this.dropConnection();
+        this.log.warn(
+            `No reply for command ${JSON.stringify(this._process_command)} within ${this._timing.command_timeout / 1000} s, reconnecting`,
+        );
+        this.dropConnection();
+    }
+
+    // The projector is busy: keep waiting for the reply, but drop the queued queries (set commands
+    // of the user are kept), they are polled again once after the reply.
+    onCommandSlow() {
+        this.startCommandTimer(this._timing.command_timeout - this._timing.command_slow);
+        if (this._repolling) {
+            this.log.info(`No reply for command ${JSON.stringify(this._process_command)} yet, projector busy`);
             return;
         }
 
-        // The projector is busy: drop the queued queries (set commands of the user are kept) and
-        // poll again after a pause. A late reply in the pause does not belong to any command.
         const dropped = this._pending_commands.filter(isQuery).length;
         this._pending_commands = this._pending_commands.filter(c => !isQuery(c));
-        this.log.info(
-            `No reply for command ${JSON.stringify(this._process_command)}, projector busy, ${dropped} queries dropped, polling again in ${this._timing.retry_delay / 1000} s`,
-        );
-        this._process_command = null;
-        if (this._poll_timer !== null) {
-            this.clearTimeout(this._poll_timer);
+        if (dropped > 0) {
+            this._queries_dropped = true;
         }
-        this._poll_timer = this.setTimeout(this.onPollTimer.bind(this), this._timing.retry_delay) ?? null;
+        this.log.info(
+            `No reply for command ${JSON.stringify(this._process_command)} yet, projector busy, ${dropped} queued queries dropped`,
+        );
     }
 
     // ---------------------------------------------------------------- polling
@@ -869,8 +881,20 @@ class EpsonEscVp21 extends utils.Adapter {
         // raw data with visible control characters, to analyse the projector's behaviour
         this.log.debug(`Received ${JSON.stringify(data.toString('latin1'))}`);
         this._rx += data.toString('latin1');
-        this._silent_since = null;
 
+        // A command is only sent after all received data is processed: otherwise a prompt in the
+        // same data (e.g. of an IMEVENT or a late reply) would be taken as its reply.
+        this._receiving = true;
+        try {
+            this.processReceived();
+        } finally {
+            this._receiving = false;
+        }
+        this.processNextCommand();
+    }
+
+    // Processes the received data in this._rx
+    processReceived() {
         if (!this._handshake_done) {
             if (this._rx.length < HANDSHAKE_LENGTH) {
                 return;
@@ -942,7 +966,9 @@ class EpsonEscVp21 extends utils.Adapter {
         this._handshake_done = false;
         this._process_command = null;
         this._imevent_prompts = 0;
-        this._silent_since = null;
+        this._queries_dropped = false;
+        this._repolling = false;
+        this._receiving = false;
 
         const client = new Net.Socket();
         this._client = client;

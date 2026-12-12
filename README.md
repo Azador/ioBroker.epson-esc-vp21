@@ -75,7 +75,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
 * (Azador) New states `signal` (signal status) and `error_code` / `error` (error state of the projector)
 * (Azador) Fixed the power state reported by the projector on its own (IMEVENT): it was shown as `Cooldown` while the projector was on, and the prompt of the message was taken as reply to the pending command
 * (Azador) All data points are read again when the projector reports a change, e.g. of the input
-* (Azador) If the projector does not reply (e.g. while switching the input or the lamp mode), the remaining queries are polled again after 15 s; the connection is only re-established after 60 s without reply
+* (Azador) The adapter waits up to 60 s for a reply (the projector answers late e.g. during warmup or after switching the input or the lamp mode) instead of reconnecting after three timeouts of 10 s; late replies are no longer taken as reply to the next command
 * (Azador) Overscan "Auto" (code A0) is read correctly instead of being set to `null`
 
 ### 0.4.0 (2026-12-09)
