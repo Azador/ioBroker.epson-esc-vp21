@@ -819,6 +819,8 @@ class EpsonEscVp21 extends utils.Adapter {
      * @param {Buffer} data data received from the socket
      */
     readFromDevice(data) {
+        // raw data with visible control characters, to analyse the projector's behaviour
+        this.log.debug(`Received ${JSON.stringify(data.toString('latin1'))}`);
         this._rx += data.toString('latin1');
 
         if (!this._handshake_done) {
@@ -855,6 +857,7 @@ class EpsonEscVp21 extends utils.Adapter {
         this._rx = rest;
         for (const item of items) {
             if ('prompt' in item) {
+                this.log.debug(`Prompt for ${JSON.stringify(this._process_command)}`);
                 if (this._process_command !== null) {
                     this.commandFinished();
                 }
