@@ -243,6 +243,17 @@ class FakeProjector {
         return new Promise(resolve => this.server.close(() => resolve(undefined)));
     }
 
+    /**
+     * Sends a message the projector sends on its own, e.g. an IMEVENT
+     *
+     * @param {string} msg message including "\r:"
+     */
+    sendEvent(msg) {
+        for (const s of this.sockets) {
+            s.write(msg, 'latin1');
+        }
+    }
+
     dropConnections() {
         for (const s of this.sockets) {
             s.destroy();
@@ -553,30 +564,95 @@ describe('adapter with simulated projector', function () {
         expect(adapter.states['projector.lamp_hours']).to.equal(null);
     });
 
-    it('continues with the next command after a timeout', async () => {
+    it('drops the queued queries after a timeout and polls again after a pause', async () => {
         projector.hang.add('LAMP?');
         const port = await projector.listen();
         adapter = createAdapter({});
         adapter.config.port_number = port;
         adapter._timing.command_timeout = 100;
+        adapter._timing.retry_delay = 300;
         adapter.emit('ready');
+        await waitFor(() => adapter.logs.some(l => l.includes('No reply for command "LAMP?\\r", projector busy')));
+        expect(projector.received).to.deep.equal(['PWR?', 'LAMP?']);
+        projector.hang.delete('LAMP?');
         await waitFor(() => adapter.states['projector.serial_number'] === 'X1Y2');
-        expect(adapter.logs.some(l => l.includes('No reply for command "LAMP?\\r"'))).to.equal(true);
+        expect(projector.received.slice(0, 4)).to.deep.equal(['PWR?', 'LAMP?', 'PWR?', 'LAMP?']);
         expect(projector.connections).to.equal(1);
     });
 
-    it('reconnects after too many timeouts in a row', async () => {
-        for (const c of ['PWR?', 'LAMP?', 'SNO?']) {
+    it('keeps set commands of the user after a timeout', async () => {
+        projector.power = '01';
+        await start();
+        adapter._timing.command_timeout = 100;
+        adapter._timing.retry_delay = 200;
+        projector.hang.add('BRIGHT?');
+        projector.received = [];
+        adapter.pollDeviceStatus();
+        await waitFor(() => projector.received.includes('BRIGHT?'));
+        adapter.emit('stateChange', `${adapter.namespace}.projector.contrast`, { val: 42, ack: false });
+        await waitFor(() => projector.received.includes('CONTRAST 42'));
+        expect(adapter.logs.some(l => l.includes('projector busy'))).to.equal(true);
+        // sent after the pause, before the queries of the next poll
+        expect(projector.received[projector.received.indexOf('BRIGHT?') + 1]).to.equal('CONTRAST 42');
+        projector.hang.delete('BRIGHT?');
+    });
+
+    it('reconnects if the projector does not reply for a long time', async () => {
+        for (const c of ['PWR?', 'LAMP?', 'SNO?', 'ERR?']) {
             projector.hang.add(c);
         }
         const port = await projector.listen();
         adapter = createAdapter({});
         adapter.config.port_number = port;
         adapter._timing.command_timeout = 50;
+        adapter._timing.retry_delay = 50;
+        adapter._timing.max_silence = 250;
         adapter._timing.reconnect_min_delay = 50;
         adapter.emit('ready');
         await waitFor(() => projector.connections >= 2);
-        expect(adapter.logs.some(l => l.includes('Too many timeouts'))).to.equal(true);
+        expect(adapter.logs.some(l => l.includes('no reply from projector for'))).to.equal(true);
+        for (const c of ['PWR?', 'LAMP?', 'SNO?', 'ERR?']) {
+            projector.hang.delete(c);
+        }
+    });
+
+    it('does not take the prompt of an IMEVENT as reply to the pending command', async () => {
+        await start('EHTW5650');
+        await waitFor(() => adapter.states['projector.serial_number'] === 'X1Y2');
+        projector.power = '01';
+        projector.sendEvent('IMEVENT=0001 02 00000000 00000000 T1 F1\r:');
+        await waitFor(() => adapter.states['projector.brightness'] === 128);
+        expect(adapter.states['projector.power_state']).to.equal('Lamp on');
+        expect(adapter.logs.filter(l => l.startsWith('warn'))).to.deep.equal([]);
+        expect(adapter.logs.filter(l => l.includes('Prompt for null'))).to.deep.equal([]);
+    });
+
+    it('decodes the power state of IMEVENT messages', async () => {
+        const idle = () => waitFor(() => adapter._process_command === null && adapter._pending_commands.length === 0);
+        projector.power = '01';
+        await start('EHTW5650');
+        await waitFor(() => adapter.states['projector.brightness'] === 128);
+        await idle();
+        projector.received = [];
+        projector.sendEvent('IMEVENT=0001 03 00000000 00000000 T1 F1\r:');
+        await waitFor(() => projector.received.includes('WDNAME?')); // all, the input may have changed
+        expect(adapter.states['projector.power_state']).to.equal('Lamp on');
+        await idle();
+
+        projector.power = '03';
+        projector.received = [];
+        projector.sendEvent('IMEVENT=0001 04 00000000 00000000 T1 F1\r:');
+        await waitFor(() => projector.received.includes('SNO?'));
+        await idle();
+        expect(adapter.states['projector.power_state']).to.equal('Cooldown');
+        expect(adapter.states['projector.state']).to.equal(true);
+        expect(projector.received).to.not.include('BRIGHT?'); // not available while cooling down
+
+        projector.power = '04';
+        projector.sendEvent('IMEVENT=0001 01 00000000 00000000 T1 F1\r:');
+        await waitFor(() => adapter.states['projector.state'] === false);
+        expect(adapter.states['projector.power_state']).to.equal('Standby, network on');
+        expect(adapter.objects).to.not.have.property('projector.error_code'); // ERR? not on EH-TW5650
     });
 
     it('reconnects after the connection was lost', async () => {

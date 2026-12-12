@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "epson-esc-vp21",
-    "version": "0.4.0-test1",
+    "version": "0.4.0-test2",
     "news": {
       "0.4.0": {
         "en": "**Breaking:** State `projector.ht_soft_focus_detail` (EH-LS12000 only) renamed to `projector.hr_soft_focus_detail`; the old state is deleted unless it has custom settings (e.g. history)\nFixed Dutch and Chinese names of the projector objects, also on existing installations",

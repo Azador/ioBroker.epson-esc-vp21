@@ -46,7 +46,7 @@ All states are created below `epson-esc-vp21.<instance>.projector`:
 | `lamp_hours`, `operation_time`                                                 | no       | Lamp hours / operation time in hours                                 |
 | `serial_number`, `wfd_display_name`                                            | no       | Information reported by the projector                                |
 | `signal`                                                                       | no       | Signal status, e.g. `0` no signal, `1` 2D, `2` 3D, `255` not supported |
-| `error_code`, `error`                                                          | no       | Error code reported by the projector (`0` = no error) and its description |
+| `error_code`, `error`                                                          | no       | Error code reported by the projector (`0` = no error) and its description; not for EH-TW5650 (not supported) |
 | `source`, `aspect`, `color_mode`, `gamma`, `frame_interpolation`, `luminance`, `ovscan` | yes | Selections, the values are the codes of the projector (see below) |
 | `brightness`, `contrast`, `sharpness`, `color_temperature`, `tint`, ...         | yes      | Picture settings (0 – 255)                                           |
 | `auto_keystone`, `auto_source_search`, `illumination`, `horizontal_reverse`, ... | yes    | Switches                                                             |
@@ -73,6 +73,9 @@ Values that the projector does not support are set to `null` (numbers, switches)
 * (Azador) Dependabot now runs on a cron schedule
 * (Azador) Source, aspect ratio, color mode, gamma, frame interpolation, luminance and overscan can be changed; the states list the values of the EH-TW5650 and EH-LS12000
 * (Azador) New states `signal` (signal status) and `error_code` / `error` (error state of the projector)
+* (Azador) Fixed the power state reported by the projector on its own (IMEVENT): it was shown as `Cooldown` while the projector was on, and the prompt of the message was taken as reply to the pending command
+* (Azador) All data points are read again when the projector reports a change, e.g. of the input
+* (Azador) If the projector does not reply (e.g. while switching the input or the lamp mode), the remaining queries are polled again after 15 s; the connection is only re-established after 60 s without reply
 * (Azador) Overscan "Auto" (code A0) is read correctly instead of being set to `null`
 
 ### 0.4.0 (2026-12-09)
