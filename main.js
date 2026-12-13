@@ -6,7 +6,17 @@
 
 const utils = require('@iobroker/adapter-core');
 const Net = require('node:net');
-const { decodePower, enqueueCommand, extractReplies } = require('./lib/protocol');
+const { isDeepStrictEqual } = require('node:util');
+const {
+    decodePower,
+    decodeImevent,
+    isQuery,
+    enqueueCommand,
+    extractReplies,
+    codesFor,
+    codeStates,
+    toCode,
+} = require('./lib/protocol');
 
 const projector_name = 'projector';
 
@@ -25,14 +35,60 @@ const HANDSHAKE_LENGTH = 16;
 const HANDSHAKE_STATUS_OK = 0x20;
 
 const HANDSHAKE_TIMEOUT_MS = 10000; // connect + handshake
-const COMMAND_TIMEOUT_MS = 10000; // normal commands
-const POWER_COMMAND_TIMEOUT_MS = 60000; // PWR ON/OFF may only be answered after warmup / cooldown
-const MAX_CONSECUTIVE_TIMEOUTS = 3; // after that, the connection is considered broken
+// The projector sometimes does not reply for 40 s or more (e.g. during warmup, after switching the
+// input or the lamp mode), but it does not lose commands: it replies to them later in the order they
+// were sent. So a command stays pending until its prompt arrives. After COMMAND_SLOW_MS the queued
+// queries are dropped (they are polled again after the reply), after COMMAND_TIMEOUT_MS the
+// connection is considered broken.
+const COMMAND_SLOW_MS = 10000;
+const COMMAND_TIMEOUT_MS = 60000;
 const RECONNECT_MIN_DELAY_MS = 5000;
 const RECONNECT_MAX_DELAY_MS = 300000;
 const MAX_RX_BUFFER = 65536;
 const DEFAULT_POLL_INTERVAL_S = 60;
 const MAX_POLL_INTERVAL_S = 3600; // same limit as in the admin UI, far below the maximum timer delay
+
+// Return codes of ERR? from the ESC/VP21 command guide; not every projector supports every code
+const ERROR_CODES = {
+    '00': 'No error',
+    '01': 'Fan error',
+    '03': 'Lamp failure at power on',
+    '04': 'High internal temperature error',
+    '06': 'Lamp error',
+    '07': 'Open lamp cover door error',
+    '08': 'Cinema filter error',
+    '09': 'Electric dual-layered capacitor is disconnected',
+    '0A': 'Auto iris error',
+    '0B': 'Subsystem error',
+    '0C': 'Low air flow error',
+    '0D': 'Air filter air flow sensor error',
+    '0E': 'Power supply unit error (ballast)',
+    '0F': 'Shutter error',
+    10: 'Cooling system error (Peltier element)',
+    11: 'Cooling system error (pump)',
+    12: 'Static iris error',
+    13: 'Power supply unit error (disagreement of ballast)',
+    14: 'Exhaust shutter error',
+    15: 'Obstacle detection error',
+    16: 'IF board discernment error',
+    17: 'Communication error of stack projection function',
+    18: 'I2C error',
+    '1A': 'Lens shift error',
+    '1B': 'Quartz polarizer error',
+    '1C': 'No lens error',
+    '1D': 'Subsystem error 2',
+    '1E': 'Power supply voltage error',
+    '1F': 'Other error',
+};
+const ERROR_CODES_LS12000 = {
+    '00': 'No error',
+    '01': 'Fan error',
+    '04': 'Internal overheat',
+    '06': 'Lamp error',
+    '07': 'Upper case open',
+    '0B': 'Subsystem error',
+    FF: 'Other error',
+};
 
 const device_states = [
     {
@@ -73,7 +129,11 @@ const device_states = [
         name: 'Aspect ratio',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: {
+            EHTW5650: { '00': 'Normal', 30: 'Auto', 40: 'Full', 50: 'Zoom' },
+            EHLS12000: { 30: 'Auto', 40: 'Full', 50: 'H Zoom', 80: 'Anamorphic', 90: 'Horiz Squeeze' },
+        },
+        common: { type: 'string', write: true, role: 'state' },
     },
     {
         tag: 'LUMINANCE',
@@ -81,7 +141,8 @@ const device_states = [
         name: 'Luminance',
         poll_off: false,
         dev_type: null,
-        common: { type: 'number', write: false, role: 'value' },
+        codes: { EHTW5650: { '00': 'High', '01': 'Low' } },
+        common: { type: 'number', write: true, role: 'level', min: 0, max: 255 },
     },
     {
         tag: 'OVSCAN',
@@ -89,7 +150,8 @@ const device_states = [
         name: 'OVScan',
         poll_off: false,
         dev_type: null,
-        common: { type: 'number', write: false, role: 'value' },
+        codes: { default: { '00': 'Off', '02': '4%', '04': '8%', A0: 'Auto' } },
+        common: { type: 'number', write: true, role: 'level', min: 0, max: 255 },
     },
     {
         tag: 'SOURCE',
@@ -97,7 +159,19 @@ const device_states = [
         name: 'Source',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: {
+            EHTW5650: {
+                // 10 (PC, signal detected automatically) also selects the PC input, the projector reports 11
+                11: 'PC',
+                30: 'HDMI1',
+                A0: 'HDMI2',
+                52: 'USB',
+                53: 'LAN',
+                56: 'Screen Mirroring',
+            },
+            EHLS12000: { 30: 'HDMI1', A0: 'HDMI2' },
+        },
+        common: { type: 'string', write: true, role: 'media.input' },
     },
     {
         tag: 'AUTOSEARCH',
@@ -161,7 +235,25 @@ const device_states = [
         name: 'Color mode',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: {
+            EHTW5650: {
+                '06': 'Dynamic',
+                '07': 'Natural',
+                '0C': 'Living',
+                15: 'Cinema',
+                17: '3D Cinema',
+                18: '3D Dynamic',
+            },
+            EHLS12000: {
+                '06': 'Dynamic',
+                '07': 'Natural',
+                '0C': 'Bright Cinema',
+                15: 'Cinema',
+                20: 'B&W Cinema',
+                23: 'Vivid',
+            },
+        },
+        common: { type: 'string', write: true, role: 'state' },
     },
     {
         tag: 'NRS',
@@ -233,7 +325,11 @@ const device_states = [
         name: 'Gamma',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: {
+            default: { 20: '2', 21: '1', 22: '0', 23: '-1', 24: '-2', F0: 'Custom' },
+            EHLS12000: { 20: '2', 21: '1', 22: '0', 23: '-1', 24: '-2', F0: 'Dark Gamma Uplift' },
+        },
+        common: { type: 'string', write: true, role: 'state' },
     },
     {
         tag: 'DESTRENGTH',
@@ -249,7 +345,8 @@ const device_states = [
         name: 'Frame interpolation',
         poll_off: false,
         dev_type: null,
-        common: { type: 'string', write: false, role: 'text' },
+        codes: { default: { '00': 'Off', '01': 'Low', '02': 'Normal', '03': 'High' } },
+        common: { type: 'string', write: true, role: 'state' },
     },
     {
         tag: 'HREVERSE',
@@ -290,6 +387,31 @@ const device_states = [
         poll_off: true,
         dev_type: null,
         common: { type: 'string', write: false, role: 'text' },
+    },
+    {
+        tag: 'SIGNAL',
+        id: 'signal',
+        name: 'Signal status',
+        poll_off: false,
+        dev_type: null,
+        codes: {
+            default: { '00': 'No signal', '01': '2D signal', '02': '3D signal', FF: 'Not supported signal' },
+            EHLS12000: { '00': 'No signal', '01': 'Signal detected', FF: 'Not supported signal' },
+        },
+        common: { type: 'number', write: false, role: 'value' },
+    },
+    {
+        // Home models answer ERR? also in standby, other models reply "ERR" there (state null).
+        // The EH-TW5650 does not support ERR? at all.
+        tag: 'ERR',
+        id: 'error_code',
+        name: 'Error code',
+        poll_off: true,
+        dev_type: ['generic', 'EHLS12000'],
+        codes: { default: ERROR_CODES, EHLS12000: ERROR_CODES_LS12000 },
+        // second state with the description of the code
+        text: { id: 'error', name: 'Error' },
+        common: { type: 'number', write: false, role: 'value' },
     },
 
     {
@@ -433,14 +555,23 @@ class EpsonEscVp21 extends utils.Adapter {
         this._process_command = null;
         this._handshake_done = false;
         this._power = false;
+        /** true while cooling down: only the standby data points are available */
+        this._cooldown = false;
+        /** number of prompts (":") still expected after IMEVENT messages, they belong to no command */
+        this._imevent_prompts = 0;
+        /** true while received data is processed: commands are sent afterwards */
+        this._receiving = false;
+        /** true if queued queries were dropped because the projector was busy */
+        this._queries_dropped = false;
+        /** true while the dropped queries are polled again: nothing is dropped a second time */
+        this._repolling = false;
         this._rx = '';
         this._unloading = false;
-        this._consecutive_timeouts = 0;
         // Timing values, instance fields so that tests can shorten them
         this._timing = {
             handshake_timeout: HANDSHAKE_TIMEOUT_MS,
+            command_slow: COMMAND_SLOW_MS,
             command_timeout: COMMAND_TIMEOUT_MS,
-            power_command_timeout: POWER_COMMAND_TIMEOUT_MS,
             reconnect_min_delay: RECONNECT_MIN_DELAY_MS,
             reconnect_max_delay: RECONNECT_MAX_DELAY_MS,
         };
@@ -496,6 +627,15 @@ class EpsonEscVp21 extends utils.Adapter {
         return dev_type === null || dev_type.includes(this.config.device_type);
     }
 
+    /**
+     * @param {typeof device_states[number]} s entry of device_states
+     * @returns {Record<string, string> | undefined} parameter codes for the configured device type
+     */
+    codesOf(s) {
+        // the entries of device_states differ in their code tables, TypeScript cannot unify them
+        return codesFor(/** @type {any} */ (s).codes, this.config.device_type);
+    }
+
     // ---------------------------------------------------------------- command queue
 
     /**
@@ -513,34 +653,42 @@ class EpsonEscVp21 extends utils.Adapter {
     }
 
     processNextCommand() {
-        if (!this._client || !this._handshake_done || this._process_command !== null) {
+        if (!this._client || !this._handshake_done || this._process_command !== null || this._receiving) {
             return;
         }
 
         const cmd = this._pending_commands.shift();
         if (cmd === undefined) {
+            this._repolling = false;
             this.schedulePoll();
             return;
         }
 
         this.log.debug(`Sending ${JSON.stringify(cmd)}, still in queue: ${this._pending_commands.length}`);
         this._process_command = cmd;
-        this.startCommandTimer(
-            cmd.startsWith('PWR ') ? this._timing.power_command_timeout : this._timing.command_timeout,
-        );
+        this.startCommandTimer(this._timing.command_slow, this.onCommandSlow.bind(this));
         this._client.write(cmd, 'latin1');
     }
 
     commandFinished() {
         this.clearCommandTimer();
         this._process_command = null;
-        this._consecutive_timeouts = 0;
+        if (this._queries_dropped) {
+            // the projector replies again, read what was dropped
+            this._queries_dropped = false;
+            this._repolling = true;
+            this.pollDeviceStatus();
+        }
         this.processNextCommand();
     }
 
-    startCommandTimer(ms) {
+    /**
+     * @param {number} ms time in ms
+     * @param {() => void} [handler] called after the time, default onCommandTimeout
+     */
+    startCommandTimer(ms, handler) {
         this.clearCommandTimer();
-        this._command_timer = this.setTimeout(this.onCommandTimeout.bind(this), ms) ?? null;
+        this._command_timer = this.setTimeout(handler ?? this.onCommandTimeout.bind(this), ms) ?? null;
     }
 
     clearCommandTimer() {
@@ -559,19 +707,29 @@ class EpsonEscVp21 extends utils.Adapter {
             return;
         }
 
-        ++this._consecutive_timeouts;
         this.log.warn(
-            `No reply for command ${JSON.stringify(this._process_command)} (timeout ${this._consecutive_timeouts}/${MAX_CONSECUTIVE_TIMEOUTS})`,
+            `No reply for command ${JSON.stringify(this._process_command)} within ${this._timing.command_timeout / 1000} s, reconnecting`,
         );
+        this.dropConnection();
+    }
 
-        if (this._consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS) {
-            this.log.warn('Too many timeouts, reconnecting');
-            this.dropConnection();
+    // The projector is busy: keep waiting for the reply, but drop the queued queries (set commands
+    // of the user are kept), they are polled again once after the reply.
+    onCommandSlow() {
+        this.startCommandTimer(this._timing.command_timeout - this._timing.command_slow);
+        if (this._repolling) {
+            this.log.info(`No reply for command ${JSON.stringify(this._process_command)} yet, projector busy`);
             return;
         }
 
-        this._process_command = null;
-        this.processNextCommand();
+        const dropped = this._pending_commands.filter(isQuery).length;
+        this._pending_commands = this._pending_commands.filter(c => !isQuery(c));
+        if (dropped > 0) {
+            this._queries_dropped = true;
+        }
+        this.log.info(
+            `No reply for command ${JSON.stringify(this._process_command)} yet, projector busy, ${dropped} queued queries dropped`,
+        );
     }
 
     // ---------------------------------------------------------------- polling
@@ -590,7 +748,7 @@ class EpsonEscVp21 extends utils.Adapter {
     // Poll all device data points
     pollDeviceStatus() {
         for (const s of device_states) {
-            if ((this._power || s.poll_off) && this.hasDevType(s.dev_type)) {
+            if (((this._power && !this._cooldown) || s.poll_off) && this.hasDevType(s.dev_type)) {
                 this.addCommand(`${s.tag}?\r`);
             }
         }
@@ -602,16 +760,23 @@ class EpsonEscVp21 extends utils.Adapter {
         this.log.debug(`Processing reply: ${name} = ${val}`);
 
         if (name === 'PWR' || name === 'IMEVENT') {
-            // IMEVENT: "0001 03 00000002 00000000 T1 F1", second field is the power state
-            const p = decodePower(name === 'PWR' ? val : val.split(' ')[1]);
-            this.setState(`${projector_name}.power_state`, p.power_state, true);
-            this.setState(`${projector_name}.state`, p.power, true);
+            // IMEVENT: "0001 03 00000002 00000000 T1 F1", sent by the projector on its own when
+            // the power state or the input changes; the second field is the power state
+            const p = name === 'PWR' ? decodePower(val) : decodeImevent(val.split(' ')[1]);
+            if (p) {
+                this.setState(`${projector_name}.power_state`, p.power_state, true);
+                this.setState(`${projector_name}.state`, p.power, true);
+            }
 
-            const was_off = !this._power;
-            this._power = p.power;
-            if (was_off && p.power) {
+            const was_polling_all = this._power && !this._cooldown;
+            if (p) {
+                this._power = p.power;
+                this._cooldown = p.power_state === 'Cooldown';
+            }
+            if (name === 'IMEVENT' || (!was_polling_all && this._power && !this._cooldown)) {
+                // more data points are available now, or something changed (e.g. the input)
                 this.pollDeviceStatus();
-            } // more data points are available now
+            }
             return;
         }
 
@@ -620,7 +785,8 @@ class EpsonEscVp21 extends utils.Adapter {
             if (name === s.tag && this.hasDevType(s.dev_type)) {
                 let v;
                 if (s.common.type === 'number') {
-                    v = parseInt(val, 10);
+                    // values with a code table are two-digit hexadecimal codes, e.g. "A0"
+                    v = parseInt(val, this.codesOf(s) ? 16 : 10);
                     if (Number.isNaN(v)) {
                         this.log.warn(`Invalid number for ${s.id}: ${JSON.stringify(val)}`);
                         v = null;
@@ -632,6 +798,15 @@ class EpsonEscVp21 extends utils.Adapter {
                 }
 
                 this.setState(`${projector_name}.${s.id}`, v, true);
+                if (s.text) {
+                    const codes = this.codesOf(s) ?? {};
+                    const code = Object.keys(codes).find(c => c.toUpperCase() === val.toUpperCase());
+                    this.setState(
+                        `${projector_name}.${s.text.id}`,
+                        v === null ? null : code ? codes[code] : `Unknown (${val})`,
+                        true,
+                    );
+                }
                 handled = true;
             }
         }
@@ -664,6 +839,9 @@ class EpsonEscVp21 extends utils.Adapter {
             if (cmd.startsWith(`${s.tag}?`) && this.hasDevType(s.dev_type)) {
                 const v = s.common.type === 'number' || s.common.type === 'boolean' ? null : 'n/a';
                 this.setState(`${projector_name}.${s.id}`, v, true);
+                if (s.text) {
+                    this.setState(`${projector_name}.${s.text.id}`, 'n/a', true);
+                }
                 handled = true;
             }
         }
@@ -679,7 +857,10 @@ class EpsonEscVp21 extends utils.Adapter {
      * @param {string} line received line
      */
     gotLine(line) {
-        if (this._process_command === null && !line.startsWith('IMEVENT')) {
+        if (line.startsWith('IMEVENT')) {
+            // the projector terminates an IMEVENT with its own ":", see readFromDevice
+            ++this._imevent_prompts;
+        } else if (this._process_command === null) {
             this.log.warn(`Got unexpected spurious reply: ${JSON.stringify(line)}`);
         }
 
@@ -698,8 +879,23 @@ class EpsonEscVp21 extends utils.Adapter {
      * @param {Buffer} data data received from the socket
      */
     readFromDevice(data) {
+        // raw data with visible control characters, to analyse the projector's behaviour
+        this.log.debug(`Received ${JSON.stringify(data.toString('latin1'))}`);
         this._rx += data.toString('latin1');
 
+        // A command is only sent after all received data is processed: otherwise a prompt in the
+        // same data (e.g. of an IMEVENT or a late reply) would be taken as its reply.
+        this._receiving = true;
+        try {
+            this.processReceived();
+        } finally {
+            this._receiving = false;
+        }
+        this.processNextCommand();
+    }
+
+    // Processes the received data in this._rx
+    processReceived() {
         if (!this._handshake_done) {
             if (this._rx.length < HANDSHAKE_LENGTH) {
                 return;
@@ -734,6 +930,13 @@ class EpsonEscVp21 extends utils.Adapter {
         this._rx = rest;
         for (const item of items) {
             if ('prompt' in item) {
+                if (this._imevent_prompts > 0) {
+                    // end of an IMEVENT message, not the reply to the pending command
+                    --this._imevent_prompts;
+                    this.log.debug('Prompt of IMEVENT');
+                    continue;
+                }
+                this.log.debug(`Prompt for ${JSON.stringify(this._process_command)}`);
                 if (this._process_command !== null) {
                     this.commandFinished();
                 }
@@ -763,7 +966,10 @@ class EpsonEscVp21 extends utils.Adapter {
         this._rx = '';
         this._handshake_done = false;
         this._process_command = null;
-        this._consecutive_timeouts = 0;
+        this._imevent_prompts = 0;
+        this._queries_dropped = false;
+        this._repolling = false;
+        this._receiving = false;
 
         const client = new Net.Socket();
         this._client = client;
@@ -909,12 +1115,37 @@ class EpsonEscVp21 extends utils.Adapter {
                         common[key] = s.common[key];
                     }
                 }
+                const codes = this.codesOf(s);
+                const states = codes ? codeStates(codes, s.common.type) : undefined;
+                if (states) {
+                    common.states = states;
+                }
 
-                await this.extendObjectAsync(`${projector_name}.${s.id}`, {
+                const id = `${projector_name}.${s.id}`;
+                await this.extendObjectAsync(id, {
                     type: 'state',
                     common: /** @type {ioBroker.StateCommon} */ (common),
                     native: {},
                 });
+
+                // extendObject merges common.states with the existing ones, so entries of an older
+                // version or of another device type would remain: replace them completely
+                const obj = await this.getObjectAsync(id);
+                if (obj && !isDeepStrictEqual(obj.common.states, states)) {
+                    if (states) {
+                        obj.common.states = states;
+                    } else {
+                        delete obj.common.states;
+                    }
+                    await this.setObjectAsync(id, obj);
+                }
+                if (s.text) {
+                    await this.extendObjectAsync(`${projector_name}.${s.text.id}`, {
+                        type: 'state',
+                        common: { name: s.text.name, type: 'string', role: 'text', read: true, write: false },
+                        native: {},
+                    });
+                }
             }
         }
 
@@ -968,6 +1199,13 @@ class EpsonEscVp21 extends utils.Adapter {
     toProjectorValue(s, val) {
         if (s.common.type === 'boolean') {
             return val ? String(s.common.on) : String(s.common.off);
+        }
+
+        // Parameters with a code table: only the known codes. String states without a known
+        // table (e.g. device type "generic") accept any two-digit hexadecimal code.
+        const codes = this.codesOf(s);
+        if (codes || ('codes' in s && s.common.type === 'string')) {
+            return toCode(codes, s.common.type, val);
         }
 
         if (s.common.type === 'number') {
