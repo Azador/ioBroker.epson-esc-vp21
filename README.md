@@ -66,7 +66,7 @@ Values that the projector does not support are set to `null` (numbers, switches)
     ### **WORK IN PROGRESS**
 
 -->
-### **WORK IN PROGRESS**
+### 0.5.0 (2026-12-13)
 * (Azador) Admin translations moved to the short i18n file format
 * (Azador) Removed obsolete devDependencies eslint and @eslint/js
 * (Azador) Release script now pauses for a manual review before committing
@@ -99,11 +99,6 @@ Values that the projector does not support are set to `null` (numbers, switches)
 * (Azador) Timers use the adapter's own setTimeout/clearTimeout
 * (Azador) Added Ukrainian translation and translated device type names in the admin UI
 * (Azador) Tests also run on Node.js 26, fixed repository checker findings
-
-### 0.3.0 (2026-11-08)
-* (Azador) Requires Node.js >= 22 (Node.js 20 is end of life) and js-controller >= 7.2.2
-* (Azador) Updated dependencies
-* (Azador) Added tier and licenseInformation to io-package.json
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

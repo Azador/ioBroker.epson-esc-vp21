@@ -1,4 +1,9 @@
 # Older changes
+## 0.3.0 (2026-11-08)
+* (Azador) Requires Node.js >= 22 (Node.js 20 is end of life) and js-controller >= 7.2.2
+* (Azador) Updated dependencies
+* (Azador) Added tier and licenseInformation to io-package.json
+
 ## 0.2.0 (2026-11-07)
 * (Azador) Automatic reconnect (with backoff) when the connection to the projector is lost
 * (Azador) Robust parsing of replies split or merged by TCP, timeout for unanswered commands
